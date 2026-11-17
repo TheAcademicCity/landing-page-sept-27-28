@@ -13,6 +13,16 @@ const {
     sendLeadCreatedConversion,
     getClientIp,
 } = require('./openaiConversionsApi');
+const { validateSurveyBody } = require('./surveyValidation');
+const {
+    getCachedResponse,
+    setCachedResponse,
+} = require('./surveyIdempotency');
+const {
+    classifySurveyZohoOutcome,
+    SURVEY_OUTCOMES,
+    buildSurveySuccessMessage,
+} = require('./surveyZohoOutcome');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -276,6 +286,121 @@ function nationalMobileForCrm(phoneE164, countryCode) {
     return digits;
 }
 
+function buildSurveyFailureMessage(outcome) {
+    if (outcome.crm_outcome === SURVEY_OUTCOMES.DUPLICATE_UNVERIFIED) {
+        return 'We could not confirm your submission. Please try again or call admissions.';
+    }
+    if (outcome.crm_outcome === SURVEY_OUTCOMES.DUPLICATE_FAILED) {
+        return 'We could not update your existing enquiry. Please try again or call admissions.';
+    }
+    return buildEnquiryFailureMessage(outcome);
+}
+
+/** Boarding Readiness Survey */
+app.post('/api/survey', async (req, res) => {
+    const validation = validateSurveyBody(req.body);
+    if (!validation.ok) {
+        res.status(400).json({
+            success: false,
+            message: validation.errors[0] || 'Invalid survey submission.',
+            errors: validation.errors,
+            crm_outcome: 'validation_error',
+            conversion_eligible: false,
+        });
+        return;
+    }
+
+    const { data } = validation;
+    const cached = getCachedResponse(data.idempotencyKey);
+    if (cached) {
+        res.status(200).json(cached);
+        return;
+    }
+
+    const pageUrl = data.page_url || req.headers.referer || '';
+    const utmFromUrl = parseUtmFromPageUrl(pageUrl);
+    const dialForCrm = normalizeCountryCode(data.countryCode);
+    const phoneE164 = normalizeEnquiryPhone(data.phone, dialForCrm);
+    const mobileForCrm = nationalMobileForCrm(phoneE164, dialForCrm);
+
+    const leadBody = {
+        studentFirstName: data.studentFirstName,
+        studentLastName: data.studentLastName,
+        parentGuardianName: data.parentGuardianName,
+        parentName: data.parentGuardianName,
+        email: '',
+        phone: mobileForCrm,
+        countryCode: dialForCrm,
+        preferredCampus: data.preferredCampus,
+        classLookingFor: data.classLookingFor,
+        formType: data.formType,
+        currentURL: pageUrl,
+        utm_source:
+            req.body.utm_source || utmFromUrl.utm_source,
+        utm_medium: req.body.utm_medium || utmFromUrl.utm_medium,
+        utm_campaign: req.body.utm_campaign || utmFromUrl.utm_campaign,
+        adgroup: req.body.adgroup || utmFromUrl.adgroup,
+        utm_term: req.body.utm_term || utmFromUrl.utm_term,
+        utm_content: req.body.utm_content || utmFromUrl.utm_content,
+        utm_device: req.body.utm_device || utmFromUrl.utm_device,
+        A: req.body.A || utmFromUrl.A,
+        G: req.body.G || utmFromUrl.G,
+        HI: req.body.HI || utmFromUrl.HI,
+    };
+
+    try {
+        const zohoExecuteBody = await submitLeadToZoho(leadBody, req);
+        const outcome = classifySurveyZohoOutcome(zohoExecuteBody);
+
+        if (!outcome.submission_success) {
+            const failPayload = {
+                success: false,
+                message: buildSurveyFailureMessage(outcome),
+                crm_outcome: outcome.crm_outcome,
+                conversion_eligible: false,
+            };
+            res.status(200).json(failPayload);
+            return;
+        }
+
+        const conversion_eligible = outcome.conversion_eligible === true;
+        const conversion_event_id = conversion_eligible
+            ? createConversionEventId()
+            : undefined;
+        const conversionTimestampMs = Date.now();
+
+        const responsePayload = {
+            success: true,
+            message: buildSurveySuccessMessage(outcome),
+            crm_outcome: outcome.crm_outcome,
+            conversion_eligible,
+        };
+        if (conversion_event_id) {
+            responsePayload.conversion_event_id = conversion_event_id;
+        }
+
+        setCachedResponse(data.idempotencyKey, responsePayload);
+        res.status(200).json(responsePayload);
+
+        if (conversion_eligible && conversion_event_id) {
+            scheduleOpenAiLeadCreatedCapi(req, {
+                eventId: conversion_event_id,
+                timestampMs: conversionTimestampMs,
+                sourceUrl: pageUrl,
+                oppref: (req.body.oppref || '').trim(),
+                obref: (req.body.obref || '').trim(),
+                phoneE164,
+                email: '',
+                zohoLeadId: outcome.leadId,
+                ipAddress: getClientIp(req),
+                userAgent: req.headers['user-agent'],
+            });
+        }
+    } catch (error) {
+        handleZohoError(error, res, 'enquiry');
+    }
+});
+
 /** Landing Page 1 — enquiry modal + inline form */
 app.post('/api/enquiry', async (req, res) => {
     const {
@@ -387,6 +512,7 @@ app.listen(PORT, () => {
         : `${PUBLIC_SITE_URL}/`;
     console.log(`Server listening on http://localhost:${PORT}`);
     console.log(`Enquiry API: http://localhost:${PORT}/api/enquiry`);
+    console.log(`Survey API: http://localhost:${PORT}/api/survey`);
     console.log(`Configured public site: ${PUBLIC_SITE_URL}`);
     if (landingPaths.length) {
         console.log(`Static landing paths: ${landingPaths.join(', ')}`);
