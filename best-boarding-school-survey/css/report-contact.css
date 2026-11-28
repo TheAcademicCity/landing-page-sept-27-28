@@ -1,0 +1,115 @@
+/* Contact + footer on boarding survey report (LP parity, scoped) */
+
+body.report-page {
+  --section-y: clamp(40px, 4.5vw, 52px);
+  --ink: #12211f;
+  --navy: #243037;
+  --cream-muted: #e0d9cc;
+  --charcoal: #433e42;
+  --cyan: #6fdcef;
+  --mist: #e3ebe9;
+  /* site-chrome.css reserves space for .mobile-action-bar; report has no bar */
+  padding-bottom: 0;
+}
+
+body.report-page .site-w {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+body.report-page #contact a.contact-section__cta,
+body.report-page #contact .contact-map__links a {
+  text-decoration: none;
+}
+
+body.report-page #contact .kicker-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--display), Montserrat, sans-serif;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+body.report-page #contact .kicker-label::before {
+  content: '';
+  width: 28px;
+  height: 2px;
+  background: var(--gold);
+}
+
+body.report-page #contact .contact-section__mobile .kicker-label::before {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  body.report-page #contact.contact-section {
+    padding: clamp(24px, 5vw, 32px) 0 clamp(28px, 6vw, 36px);
+  }
+
+  body.report-page #contact .contact-section__mobile .kicker-label {
+    font-size: 0.62rem;
+    letter-spacing: 0.14em;
+    margin-bottom: 0.5rem;
+    color: var(--emerald);
+  }
+
+  body.report-page #contact .contact-section__title--mobile {
+    font-size: 1.25rem;
+    line-height: 1.28;
+    text-align: left;
+  }
+
+  body.report-page #contact .contact-section__ctas--mobile {
+    margin-top: 1rem;
+    margin-bottom: 1rem;
+    gap: 0.5rem;
+  }
+
+  body.report-page #contact .contact-section__ctas--mobile .contact-section__cta {
+    width: 100%;
+    border-radius: 30px;
+    font-family: var(--body), Outfit, sans-serif;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: normal;
+    text-transform: none;
+  }
+
+  body.report-page #contact .contact-map--integrated {
+    border-radius: 16px;
+  }
+
+  body.report-page #contact .contact-map--integrated iframe {
+    height: min(52vw, 200px);
+    min-height: 140px;
+    filter: none;
+  }
+}
+
+body.report-page .site-footer a[href^='tel:'] {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+body.report-page main.wrap + .contact-section {
+  margin-top: 0;
+}
+
+@media (min-width: 768px) {
+  body.report-page .contact-section {
+    background: var(--forest-dark, #0a2c28);
+  }
+}
+
+@media (min-width: 1025px) {
+  body.report-page main.wrap + .contact-section {
+    margin-top: 0;
+    padding-top: clamp(36px, 4vw, 48px);
+  }
+}

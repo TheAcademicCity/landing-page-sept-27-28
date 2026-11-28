@@ -1,17 +1,20 @@
 # Boarding Readiness Survey — delivery report (local implementation)
 
-**Date:** 2026-03-17
-**Scope:** New variant `best-boarding-school-survey/` only. No production deploy, git push, GTM publish, or Deluge changes applied from this repo.
+**Date:** 2026-03-17 (updated 2026-11-27 for **ungated** model)
+
+**Current product model:** See **`UNGATED-SURVEY.md`** — no lead form, no CRM, report via `sessionStorage` only.
+
+**Scope:** Variant `best-boarding-school-survey/` only. No production deploy, git push, or GTM publish from this repo.
 
 ---
 
 ## 1. Summary
 
-The approved survey HTML (`index.html`, `thank-you.html`) lives under `best-boarding-school-survey/` with **unchanged layout, flow, scoring, and report UI**. Integration adds:
+The approved survey HTML (`index.html`, `thank-you.html`) lives under `best-boarding-school-survey/` with **unchanged questions, scoring, and report UI**. **Ungated flow:**
 
-- **`POST /api/survey`** on the existing Express app (`landing-enquiry-api` PM2 process).
-- Reuse of **`landingpagecreatelead`** with `Form_Type: "Boarding Readiness Survey"` — **lead fields only** (names, class, phone, consent, attribution).
-- **No survey content to CRM or analytics** — answers, scores, readiness band/classification, goal, and budget/fee selections stay in the browser (`sessionStorage.tacs_brc` after verified CRM success). They are **not** sent in the API body, Zoho payload, `dataLayer`, or conversion events.
+- Final screen → **View My Readiness Report** → `sessionStorage.tacs_brc` → `thank-you.html`.
+- **No** `POST /api/survey`, **no** Zoho, **no** contact fields.
+- **No survey content to CRM or analytics** from survey JavaScript.
 - UTM / Direct-GAds via shared `utm-attribution.js` + `utmAttribution.js`.
 - GTM `GTM-579PCB3X`, gtag `AW-10985996264` on thank-you; **survey-specific** Google Ads path documented in `GTM-MANUAL-SETUP.md` (`survey_lead_success`).
 - Thank-you redirect only after `success: true` and `conversion_eligible` from **`classifySurveyZohoOutcome`**; idempotency via `idempotency_key` (10-minute server cache).

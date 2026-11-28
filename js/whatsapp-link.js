@@ -126,6 +126,9 @@
   }
 
   function bindWhatsAppAnchor(anchor) {
+    if (anchor.classList.contains('survey-wa-cta') || anchor.dataset.surveyWa === '1') {
+      return;
+    }
     if (!isWhatsAppAnchor(anchor)) return;
     anchor.href = URL;
     applyGtmClasses(anchor);

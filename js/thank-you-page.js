@@ -17,12 +17,42 @@
   var yearEl = document.getElementById('thankYouYear');
   if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 
-  var isSurveyThankYou =
-    typeof location !== 'undefined' &&
-    /\/best-boarding-school-survey\//i.test(location.pathname || '');
+  var pathname = typeof location !== 'undefined' ? location.pathname || '' : '';
+  var isSurveyReport = /\/best-boarding-school-survey\/report\.html$/i.test(pathname);
+  var isSurveyEnquiryThankYou =
+    /\/best-boarding-school-survey\/thank-you\.html$/i.test(pathname);
+
+  var ENQUIRY_OK_KEY = 'tacs_survey_enquiry_ok';
+  var ENQUIRY_OK_TTL_MS = 30 * 60 * 1000;
+
+  function readSurveyEnquiryOk() {
+    try {
+      var raw = sessionStorage.getItem(ENQUIRY_OK_KEY);
+      if (!raw) return null;
+      var data = JSON.parse(raw);
+      if (!data || !data.at) return null;
+      if (Date.now() - data.at > ENQUIRY_OK_TTL_MS) return null;
+      return data;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function hasValidSurveyEnquiryOk() {
+    return readSurveyEnquiryOk() !== null;
+  }
+
+  function hasSurveyConversionEligibleEnquiry() {
+    var data = readSurveyEnquiryOk();
+    return !!(data && data.conversion_eligible === true);
+  }
+
+  var allowThankYouPageView =
+    !isSurveyReport &&
+    (!isSurveyEnquiryThankYou || hasValidSurveyEnquiryOk());
 
   if (
-    !isSurveyThankYou &&
+    allowThankYouPageView &&
     window.LandingAnalytics &&
     window.LandingAnalytics.sendPageView
   ) {
@@ -35,7 +65,10 @@
    * GTM: do not fire a separate lead_created on thank-you; rely on this script or
    * gate GTM tags on absence of dataLayer event tacs_openai_lead_created_handled.
    */
-  (function fireOpenAiLeadCreatedOnce() {
+  function fireOpenAiLeadPendingFromSession() {
+    if (isSurveyReport) return;
+    if (isSurveyEnquiryThankYou && !hasSurveyConversionEligibleEnquiry()) return;
+
     var pendingKey = 'tacs_oai_lead_pending';
     var firedKey = 'tacs_oai_lead_fired';
     var pendingTtlMs = 30000;
@@ -130,5 +163,11 @@
         clearPending();
       }
     }, waitMs);
-  })();
+  }
+
+  fireOpenAiLeadPendingFromSession();
+
+  window.TacsThankYouConversions = {
+    fireOpenAiLeadPending: fireOpenAiLeadPendingFromSession,
+  };
 })();

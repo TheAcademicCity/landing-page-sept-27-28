@@ -2,93 +2,112 @@
 
 **Do not publish from the repo.** Apply in container `GTM-579PCB3X` after code deploy.
 
-## Problem
+## Architecture (code)
 
-The existing **GAds — Conversions — FormFills** tag uses a trigger:
+| Surface | Lead / FormFills signal | Enhanced conversion (user-provided data) |
+|---------|-------------------------|------------------------------------------|
+| **Landing pages** (shared `js/enquiry-modal.js`) | `form_submission` (+ `enhanced_conversion`) on **valid submit, before** `/api/enquiry` — unchanged | Same push as `form_submission` |
+| **Survey report** | **No** `form_submission` / `enhanced_conversion` on submit or CRM failure | Stored in `sessionStorage.tacs_survey_ec_pending` **only after** CRM success **and** `conversion_eligible: true` |
+| **Survey enquiry thank-you** | One `tacs_survey_enquiry_success` when gated + eligible | `enhanced_conversion` pushed **immediately before** `tacs_survey_enquiry_success` (same page load, thank-you only) |
 
-- **Condition:** `Page URL` **contains** `thank-you`
+OpenAI `lead_created`: `js/thank-you-page.js` + `tacs_oai_lead_pending` (set only when CRM returns `conversion_eligible` + `conversion_event_id`). Survey path also requires eligible enquiry in session; dedupe via `tacs_oai_lead_fired` / server `event_id`.
 
-That fires on direct visits and refreshes of `…/best-boarding-school-survey/thank-you.html` even without a CRM submission.
-
-## Code-side fix (already deployed in repo)
-
-After verified CRM success, the browser sets session flags and, **only on the gated thank-you load**, pushes:
-
-```js
-dataLayer.push({
-  event: 'survey_lead_success',
-  form_type: 'boarding_readiness_survey',
-  tacs_conversion_event_id: '<server-issued-id>',
-});
-```
-
-One-time protection: `sessionStorage.tacs_survey_lead_success_fired` (see `js/survey-thank-you.js`).
-
-Enhanced conversion user-provided data fires in the **same gated block** (not on the survey index, not on direct thank-you).
-
-OpenAI `lead_created` remains separate via `js/thank-you-page.js` + `tacs_oai_lead_pending` (unchanged pattern).
+**Do not** use URL-only FormFills on `…/best-boarding-school-survey/thank-you.html`.
 
 ---
 
-## Step 1 — Exclude survey thank-you from the legacy FormFills trigger
+## Step 1 — Exclude survey thank-you from legacy FormFills (URL trigger)
 
-Edit the existing **FormFills** trigger (or add an **exception** on the FormFills **tag**):
+Edit the existing **GAds — Conversions — FormFills** trigger (or add a **blocking exception** on the tag):
 
 | Setting | Value |
 |---------|--------|
-| **Trigger type** | Page View (unchanged if already Page View on thank-you) |
-| **Fire on** | Some Page Views |
-| **Condition 1** | `Page URL` **contains** `thank-you` |
-| **Exception / blocking rule** | `Page URL` **contains** `best-boarding-school-survey` |
+| **Fire on** | `Page URL` **contains** `thank-you` |
+| **Exception** | `Page URL` **contains** `best-boarding-school-survey` |
 
-**Result:** Other landing thank-you pages keep the URL-only FormFills behaviour. Survey thank-you is **excluded**.
+Other landing thank-you pages keep URL-only FormFills.
 
 ---
 
-## Step 2 — Create survey FormFills trigger (custom event)
+## Step 2 — Survey FormFills trigger (custom event)
 
 | Setting | Value |
 |---------|--------|
-| **Trigger name** | `Survey — CRM success — survey_lead_success` |
+| **Trigger name** | `Survey — CRM success — tacs_survey_enquiry_success` |
 | **Trigger type** | Custom Event |
-| **Event name** | `survey_lead_success` |
-| **This trigger fires on** | All Custom Events |
+| **Event name** | `tacs_survey_enquiry_success` |
 
-**Optional refinement (recommended):**
-
-- `form_type` **equals** `boarding_readiness_survey` (Data Layer Variable)
+**Recommended condition:** `tacs_conversion_event_id` Data Layer Variable **does not equal** (empty).
 
 ---
 
-## Step 3 — Duplicate the FormFills tag for the survey (same conversion)
+## Step 3 — Survey FormFills tag
 
-1. Duplicate **GAds — Conversions — FormFills** → name e.g. `GAds — Conversions — FormFills (Survey)`.
-2. **Do not create a new conversion ID or label** — reuse the same Google Ads conversion settings as the original tag.
-3. **Firing trigger:** `Survey — CRM success — survey_lead_success` (Step 2).
-4. **Blocking trigger / exception:** None required if the tag only uses the custom-event trigger.
-5. Ensure the original FormFills tag **does not** also listen to `survey_lead_success` (only the duplicate should).
-
----
-
-## Step 4 — Prevent double counting
-
-| Risk | Mitigation |
-|------|------------|
-| URL FormFills + survey event both fire | Survey path excluded in Step 1 |
-| Refresh on thank-you | `tacs_survey_lead_success_fired` + pending TTL 30s in `js/survey-thank-you.js` |
-| Enhanced conversion + FormFills | EC runs once in gated thank-you block; align GTM EC tag to fire on `survey_lead_success` if you currently use `form_submission` on survey only |
+1. Duplicate **GAds — Conversions — FormFills** → e.g. `GAds — Conversions — FormFills (Survey)`.
+2. **Reuse** the same conversion ID / label (no second conversion action).
+3. **Firing trigger:** Step 2 only.
+4. Legacy URL FormFills must **not** fire on survey thank-you (Step 1).
 
 ---
 
-## Step 5 — GA4 (optional)
+## Step 4 — Enhanced conversion (User-Provided Data)
 
-If a thank-you GA4 event uses URL contains `thank-you`, add the same **exception** for `best-boarding-school-survey`, or map a GA4 event to `survey_lead_success` for survey only.
+**Data source for survey:** Custom Event `enhanced_conversion` on the **same thank-you page load**, pushed **immediately before** `tacs_survey_enquiry_success`.
+
+| GTM piece | Suggested setup |
+|-----------|-----------------|
+| **Trigger** | Custom Event `enhanced_conversion` |
+| **Condition** | `Page Path` **contains** `best-boarding-school-survey/thank-you` **OR** fire the existing EC tag on `tacs_survey_enquiry_success` using **User-Provided Data** variables that read `enhanced_conversions_data.email` / `enhanced_conversions_data.phone_number` from the **most recent** `enhanced_conversion` event in the chain (same tag sequencing as other LPs). |
+
+**Variables (if not already in container):**
+
+- `DLV - enhanced_conversions_data.email` → `enhanced_conversions_data.email`
+- `DLV - enhanced_conversions_data.phone_number` → `enhanced_conversions_data.phone_number`
+
+**Do not** rely on `form_submission` on the survey report path for survey FormFills or EC.
 
 ---
 
-## Preview checklist
+## Step 5 — Event sequences (GTM Preview)
 
-1. Complete survey → CRM success → thank-you → **one** `survey_lead_success`, **one** FormFills (survey tag).
-2. Open thank-you URL directly → **no** `survey_lead_success`, **no** FormFills (survey or legacy).
-3. Refresh thank-you after success → **no** second `survey_lead_success`.
-4. Submit enquiry on **v1** thank-you → legacy FormFills still fires (URL trigger, not excluded path).
+### Survey report
+
+| Action | dataLayer (client) |
+|--------|-------------------|
+| Page load | GTM bootstrap only — no `form_submission`, no `tacs_survey_enquiry_success` |
+| Open enquiry modal | No conversion events |
+| Invalid submit (client validation) | No `form_submission` / `enhanced_conversion` |
+| Valid submit, **CRM failure** | No `form_submission` / `enhanced_conversion`; user stays on report |
+| Valid submit, CRM success, **ineligible** | No lead events; thank-you UI may show; no `tacs_survey_enquiry_success` |
+| Valid submit, CRM success, **eligible** | Still **no** events on report; redirect to survey thank-you |
+
+### Survey enquiry thank-you (gated, eligible)
+
+1. `enhanced_conversion` (`enhanced_conversions_data.email`, `enhanced_conversions_data.phone_number`)
+2. `tacs_survey_enquiry_success` (`tacs_conversion_event_id`, `tacs_crm_outcome`)
+3. `page_view` (`page_name: thank_you`)
+4. OpenAI (if `oaiq` present): `lead_created` with `event_id` = `conversion_event_id`; then `tacs_openai_lead_created_handled`
+
+### Failure / abuse cases
+
+| Case | Expected |
+|------|----------|
+| Direct thank-you URL | No `tacs_survey_enquiry_success`, no `enhanced_conversion`, no gated `page_view`, no OpenAI |
+| Refresh after success | No second `tacs_survey_enquiry_success` (`tacs_survey_enquiry_success_fired`); EC pending cleared after first fire |
+| LP thank-you | Legacy URL FormFills unchanged |
+
+---
+
+## Step 6 — Preview checklist
+
+1. Survey → eligible CRM → thank-you → **one** `enhanced_conversion` then **one** `tacs_survey_enquiry_success` → survey FormFills tag fires **once**.
+2. CRM fail on report → **no** conversion tags.
+3. Ineligible duplicate → thank-you **without** `tacs_survey_enquiry_success`.
+4. Direct / refresh survey thank-you → **no** duplicate FormFills.
+5. LP enquiry thank-you → legacy FormFills still fires (not excluded path).
+
+---
+
+## GA4 (optional)
+
+If thank-you page views use URL contains `thank-you`, add the same **exception** for `best-boarding-school-survey`, or map survey leads to `tacs_survey_enquiry_success` only.

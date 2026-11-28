@@ -116,30 +116,20 @@ h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
 .fee ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
 .fee li{font-size:13px;background:rgba(255,255,255,.1);border-radius:999px;padding:4px 10px}
 
-/* Form screen */
-.ready{display:flex;gap:14px;align-items:center;background:#fdf6e6;border:1px solid #f3dfae;border-radius:14px;padding:14px 16px;margin-top:16px}
-.ready .ring{flex:none;width:52px;height:52px;border-radius:50%;background:conic-gradient(var(--green) 0 72%,var(--mist) 72% 100%);display:grid;place-items:center}
-.ready .ring span{width:40px;height:40px;border-radius:50%;background:#fdf6e6;display:grid;place-items:center;font-family:var(--display);font-weight:800;color:var(--emerald);filter:blur(3px)}
-.ready p{margin:0;font-size:15px}
-.field{display:grid;gap:6px;margin-top:16px}
-.field-grid.two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
-.field-grid.two-col .field{margin-top:0}
-.field.req label::after{content:" *";color:var(--gold);font-weight:700}
-.field label{font-weight:600;font-size:14.5px}
-.field input,.field select{border:1.5px solid var(--line);border-radius:12px;padding:13px 14px;font-size:16px;background:var(--white);width:100%}
-.field input:focus,.field select:focus{border-color:var(--emerald);outline:none;box-shadow:0 0 0 3px rgba(24,88,80,.15)}
-.phone{display:grid;grid-template-columns:118px 1fr;gap:8px}
-.err{color:#b42318;font-size:13.5px;min-height:0}
-.consent{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:13.5px;color:var(--muted);line-height:1.45}
-.consent input{margin-top:3px;width:18px;height:18px;accent-color:var(--emerald);flex:none}
-.cta{margin-top:18px;width:100%;border:0;border-radius:14px;background:var(--gold);color:var(--forest);font-family:var(--display);font-weight:800;font-size:17px;padding:16px 18px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:filter .15s}
+/* Report-ready screen */
+.complete-label{margin:0 0 6px;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--green);font-family:var(--display)}
+.report-ready .q-title{margin-top:0}
+.ready-complete{display:flex;justify-content:center;margin:20px 0 6px}
+.check-done{width:56px;height:56px;border-radius:50%;background:var(--green);display:grid;place-items:center;box-shadow:0 8px 24px -8px rgba(45,148,92,.55)}
+.ready-desc{margin:12px 0 0;font-size:15.5px;color:var(--ink);line-height:1.55;max-width:52ch}
+.ready-benefits{margin:20px 0 0;padding:16px 18px;background:#f6faf8;border:1px solid var(--mist);border-radius:14px}
+.ready-benefits-title{margin:0 0 10px;font-size:14px;font-weight:600;color:var(--emerald)}
+.ready-benefits ul{margin:0;padding:0 0 0 1.15em;font-size:15px;line-height:1.55;color:var(--ink)}
+.ready-benefits li{margin:6px 0}
+.ready-footer{margin:14px 0 0;font-size:12.5px;color:var(--muted);text-align:center}
+.cta{margin-top:18px;width:100%;border:0;border-radius:14px;background:var(--gold);color:var(--forest);font-family:var(--display);font-weight:800;font-size:clamp(14px,3.8vw,17px);padding:16px 14px;cursor:pointer;display:flex;align-items:center;justify-content:center;white-space:nowrap;transition:filter .15s}
 .cta:hover{filter:brightness(1.05)}
 .cta[disabled]{opacity:.6;cursor:wait}
-.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
-.notice{font-size:12.5px;color:var(--muted);margin:12px 0 0;line-height:1.45}
-
-.card-foot{border-top:1px solid var(--line);padding:12px 28px;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted);background:#fafbfa}
-.card-foot span{display:inline-flex;gap:6px;align-items:center}
 
 .preview-note{max-width:1240px;margin:0 auto;padding:0 20px}
 .preview-note p{margin:12px 0 0;font-size:13px;background:#fff7e0;border:1px dashed #e5c46b;border-radius:10px;padding:8px 12px;color:#6b5312}
@@ -161,7 +151,6 @@ h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
   .after{order:2;display:block}
   .card-head{padding:14px 18px 0}
   .card-body{padding:18px 18px 22px;min-height:0}
-  .card-foot{padding:12px 18px}
   .opts.two{grid-template-columns:1fr}
   .topbar img{height:36px}
   .topbar .tag{font-size:12px}
@@ -173,12 +162,23 @@ h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
 .after .proof strong{color:var(--emerald)}
 .after .proof span{color:var(--muted)}
 .after .addr{font-size:13px;color:var(--muted);margin:12px 4px 0}
-@media (max-width:420px){.phone{grid-template-columns:104px 1fr}.fee{grid-template-columns:1fr}.fee .amt{font-size:30px}.field-grid.two-col{grid-template-columns:1fr}}
+@media (max-width:420px){.fee{grid-template-columns:1fr}.fee .amt{font-size:30px}}
+@media (max-width:430px){
+  body{overflow-x:hidden}
+  .topbar-in{padding:8px 14px}
+  .lp{padding:12px 14px 32px}
+  .card-head{padding:12px 14px 0}
+  .card-body{padding:16px 14px 20px}
+  .q-title{font-size:22px;line-height:1.28}
+  .opt{min-height:48px;padding:14px 16px;font-size:16px}
+  .seg button{min-height:44px;font-size:15px}
+  .nav-row .back,.nav-row .skip{min-height:44px}
+  .cta{font-size:16px;min-height:52px;padding:15px 16px}
+  .ready-title{font-size:22px}
+  .bar{margin-bottom:10px}
+}
 </style>
-<script src="../js/utm-attribution.js?v=20261117survey"></script>
-<script src="../js/oai-attribution.js?v=20261117survey"></script>
-<script src="../js/enhanced-conversions.js?v=20261117survey"></script>
-<script src="../js/boarding-survey-integration.js?v=20261117harden1"></script>
+<script src="../js/boarding-survey-integration.js?v=20261127ungated"></script>
 </head>
 <body>
 <!-- Google Tag Manager (noscript) -->
@@ -192,7 +192,6 @@ h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
   </div>
 </header>
 
-<div class="preview-note" id="previewNote" hidden><p>Preview mode: answers are not sent anywhere until a submit endpoint is configured.</p></div>
 
 <main class="lp">
   <section class="hook" aria-labelledby="h1">
@@ -216,11 +215,6 @@ h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
       <div class="bar" id="bar" aria-hidden="true"></div>
     </div>
     <div class="card-body" id="body"></div>
-    <div class="card-foot">
-      <span><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.5V8l2.5 1.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>About a minute</span>
-      <span><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>We never ask for your child's name</span>
-      <span>No obligation</span>
-    </div>
   </section>
 
   <section class="after" aria-label="Why parents choose TACS">
@@ -233,21 +227,21 @@ h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
 <script>
 /* ---------- Configuration (edit before going live) ---------- */
 const CONFIG = {
-  SUBMIT_URL: (window.TacsBoardingSurvey && window.TacsBoardingSurvey.getSurveyApiUrl()) || "/api/survey",
-  THANK_YOU_URL: "thank-you.html",
+  REPORT_URL: "report.html",
   SESSION: "2027–28",
   FEES: { "5-7": 450000, "8-10": 475000, "11-12": 500000 },
   INCLUDES: ["Tuition", "AC residential stay", "6 meals a day · veg & Jain", "Academic Assistance by ALLEN", "Daily sports"]
 };
+try {
+  if (location.search) sessionStorage.setItem("tacs_survey_entry_search", location.search);
+} catch (e) {}
 
 /* ---------- Static content ---------- */
 const TICK = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="9" fill="#2d945c"/><path d="m5.2 9.2 2.4 2.4 5-5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const TICKS = ["Instant readiness and fit report", "Transparent fee breakdown for Grades 5–12", "Zero obligation, sent straight to WhatsApp"];
+const TICKS = ["Instant readiness and fit report", "Transparent fee breakdown for Grades 5–12", "Private assessment · Instant results · No obligation"];
 const PROOF = [["1:10","teacher–student ratio"],["1 per 10–15","students has a dorm parent"],["6 meals","a day, veg & Jain options"],["24 hr","doctor & nurse on call"]];
 ["ticksDesk","ticksMob"].forEach(id => document.getElementById(id).innerHTML = TICKS.map(t => `<li>${TICK}<span>${t}</span></li>`).join(""));
 ["proofDesk","proofMob"].forEach(id => document.getElementById(id).innerHTML = PROOF.map(([a,b]) => `<div><strong>${a}</strong><span>${b}</span></div>`).join(""));
-if (!CONFIG.SUBMIT_URL || CONFIG.SUBMIT_URL === "/api/submit-lead") document.getElementById("previewNote").hidden = false;
-
 /* ---------- Helpers ---------- */
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -256,14 +250,6 @@ const A = {};                       // answers
 const child = () => A.gender === "son" ? "your son" : A.gender === "daughter" ? "your daughter" : "your child";
 const Child = () => child().replace(/^y/,"Y");
 const dl = (event, extra) => { try { (window.dataLayer = window.dataLayer || []).push(Object.assign({event}, extra||{})); } catch(e){} };
-
-/* UTM / click IDs for CRM attribution */
-const TRACK = (() => {
-  const out = {}; let p;
-  try { p = new URLSearchParams(location.search); } catch(e){ return out; }
-  ["utm_source","utm_medium","utm_campaign","utm_term","utm_content","gclid","fbclid","msclkid"].forEach(k => { const v = p.get(k); if (v) out[k] = v.slice(0,200); });
-  return out;
-})();
 
 /* ---------- Questions ---------- */
 const QUESTIONS = [
@@ -307,7 +293,7 @@ function computeResult(a){
 function renderBar(){
   const f = flow(), total = f.length + 1;
   $("bar").innerHTML = Array.from({length: total}, (_, i) => `<i class="${i < idx ? "on" : i === idx ? "cur" : ""}"></i>`).join("");
-  $("stepNum").textContent = idx < f.length ? `Question ${idx+1} of ${f.length}` : "Last step";
+  $("stepNum").textContent = idx < f.length ? `Question ${idx+1} of ${f.length}` : "Assessment complete";
   $("backBtn").disabled = idx === 0;
 }
 
@@ -348,47 +334,26 @@ function renderQuestion(){
   }));
 }
 
+const CHECK_DONE = '<svg width="28" height="28" viewBox="0 0 18 18" aria-hidden="true"><path d="m5.2 9.2 2.4 2.4 5-5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
 function renderForm(){
-  const r = computeResult(A);
-  $("body").innerHTML = `<div class="screen">
-    <h2 class="q-title">Your report is ready</h2>
-    <div class="ready"><div class="ring" aria-hidden="true"><span>${r.score}</span></div>
-      <p>We've worked out ${esc(child())}'s Boarding Readiness Score. Tell us where to send it with your ${CONFIG.SESSION} fee guide.</p></div>
-    <form id="leadForm" novalidate>
-      <div class="field-grid two-col">
-        <div class="field req"><label for="pfname">Parent First Name</label>
-          <input id="pfname" name="pfname" autocomplete="given-name" placeholder="Enter first name" required maxlength="50"><span class="err" id="e-fname"></span></div>
-        <div class="field req"><label for="plname">Parent Last Name</label>
-          <input id="plname" name="plname" autocomplete="family-name" placeholder="Enter last name" required maxlength="50"><span class="err" id="e-lname"></span></div>
-      </div>
-      <div class="field req"><label for="pclass">Looking for Which Class?</label>
-        <select id="pclass" name="pclass" required>
-          <option value="">Select class</option>
-          <option>Class 5</option><option>Class 6</option><option>Class 7</option>
-          <option>Class 8</option><option>Class 9</option><option>Class 10</option>
-          <option>Class 11</option><option>Class 12</option>
-        </select><span class="err" id="e-class"></span></div>
-      <div class="field req"><label for="phone">Phone Number</label>
-        <div class="phone">
-          <select id="cc" aria-label="Country code">
-            <option value="+91" selected>🇮🇳 +91</option><option value="+971">🇦🇪 +971</option><option value="+966">🇸🇦 +966</option>
-            <option value="+974">🇶🇦 +974</option><option value="+965">🇰🇼 +965</option><option value="+968">🇴🇲 +968</option>
-            <option value="+973">🇧🇭 +973</option><option value="+65">🇸🇬 +65</option><option value="+1">🇺🇸 +1</option>
-            <option value="+44">🇬🇧 +44</option><option value="+61">🇦🇺 +61</option><option value="other">Other</option>
-          </select>
-          <input id="phone" name="phone" inputmode="tel" autocomplete="tel-national" placeholder="10-digit mobile number" required maxlength="16">
-        </div><span class="err" id="e-phone"></span></div>
-      <div class="hp" aria-hidden="true"><label for="website">Website</label><input id="website" tabindex="-1" autocomplete="off"></div>
-      <label class="consent"><input type="checkbox" id="consent" required>
-        <span>I agree that The Academic City School may contact me on WhatsApp and phone about admissions, and use these details only for that purpose. I can withdraw consent anytime by replying STOP.</span></label>
-      <span class="err" id="e-consent"></span>
-      <button class="cta" type="submit" id="submitBtn">Show my Readiness Score
-        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 9h10m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <p class="notice">We collect only your name and number, never your child's name. Your answers are used to prepare your report and help our admissions team guide you.</p>
-    </form></div>`;
-  $("cc").addEventListener("change", () => { $("phone").placeholder = $("cc").value === "+91" ? "10-digit mobile number" : "Mobile number"; });
-  $("leadForm").addEventListener("submit", onSubmit);
-  setTimeout(() => $("pfname").focus({preventScroll:true}), 50);
+  $("body").innerHTML = `<div class="screen report-ready">
+    <p class="complete-label">Assessment complete</p>
+    <h2 class="q-title">Your child's readiness report is ready!</h2>
+    <div class="ready-complete"><div class="check-done" aria-hidden="true">${CHECK_DONE}</div></div>
+    <p class="ready-desc">You've completed the assessment. See how ready your child may be for boarding school, what their responses suggest, and what to consider next.</p>
+    <div class="ready-benefits">
+      <p class="ready-benefits-title">Your personalized report includes:</p>
+      <ul>
+        <li>Your child's Boarding Readiness Score</li>
+        <li>Insights based on your responses</li>
+        <li>Recommended next steps</li>
+      </ul>
+    </div>
+    <button class="cta" type="button" id="viewReportBtn">View My Readiness Report</button>
+    <p class="ready-footer">No personal details required</p></div>`;
+  $("viewReportBtn").addEventListener("click", goToReport);
+  setTimeout(() => $("viewReportBtn").focus({preventScroll:true}), 50);
 }
 
 function render(){
@@ -403,65 +368,16 @@ function render(){
 
 $("backBtn").addEventListener("click", () => { if (idx > 0) { idx--; render(); } });
 
-/* ---------- Submit ---------- */
-async function onSubmit(e){
-  e.preventDefault();
-  if ($("website").value) return;                                  // honeypot
-  const fname = $("pfname").value.trim().replace(/\s+/g," ");
-  const lname = $("plname").value.trim().replace(/\s+/g," ");
-  const pclass = $("pclass").value.trim();
-  const cc = $("cc").value;
-  const digits = $("phone").value.replace(/\D/g,"").replace(/^0+/,"");
-  let ok = true;
-  $("e-fname").textContent = $("e-lname").textContent = $("e-class").textContent = $("e-phone").textContent = $("e-consent").textContent = "";
-  if (!fname) { $("e-fname").textContent = "Please enter the parent's first name."; ok = false; }
-  else if (!/^[\p{L} .'-]{1,50}$/u.test(fname)) { $("e-fname").textContent = "Please use letters only."; ok = false; }
-  if (!lname) { $("e-lname").textContent = "Please enter the parent's last name."; ok = false; }
-  else if (!/^[\p{L} .'-]{1,50}$/u.test(lname)) { $("e-lname").textContent = "Please use letters only."; ok = false; }
-  if (!pclass) { $("e-class").textContent = "Please select a class."; ok = false; }
-  const phone = cc === "+91" ? digits.replace(/^91(?=\d{10}$)/,"") : digits;
-  const phoneOk = cc === "+91" ? /^[6-9]\d{9}$/.test(phone) : /^\d{6,14}$/.test(phone);
-  if (!phoneOk) { $("e-phone").textContent = cc === "+91" ? "Enter a valid 10-digit Indian mobile number." : "Enter a valid mobile number."; ok = false; }
-  if (!$("consent").checked) { $("e-consent").textContent = "Please tick the box so we can send your report."; ok = false; }
-  if (!ok) return;
-
+function goToReport(){
   const r = computeResult(A);
-  const crmPayload = {
-    parent_first_name: fname,
-    parent_last_name: lname,
-    class_looking_for: pclass,
-    country_code: cc,
-    mobile_national: phone,
-    consent: true,
-    consent_text_version: "2026-11-v1",
-    source_page: location.href.split("?")[0]
-  };
-
-  const btn = $("submitBtn"); btn.disabled = true; btn.firstChild.textContent = "Preparing your report… ";
-  const view = { n: fname, g: A.grade, gd: A.gender || "", go: A.goal || "", c: A.challenge, ch: A.child, p: A.parent,
-                 t: A.trigger, tl: A.timeline, f: A.fee, s: r.score, b: r.band, st: r.status, nri: cc !== "+91" ? 1 : 0 };
-
-  if (CONFIG.SUBMIT_URL && window.TacsBoardingSurvey) {
-    try {
-      await window.TacsBoardingSurvey.submitSurveyLead(crmPayload, view);
-    } catch (err) {
-      btn.disabled = false; btn.firstChild.textContent = "Show my Readiness Score ";
-      $("e-consent").textContent = err.message || "We couldn't send your details. Please check your connection and try again.";
-      return;
-    }
-  } else if (CONFIG.SUBMIT_URL) {
-    try {
-      const res = await fetch(CONFIG.SUBMIT_URL, { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(crmPayload) });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.success) throw new Error(data.message || res.status);
-    } catch (err) {
-      btn.disabled = false; btn.firstChild.textContent = "Show my Readiness Score ";
-      $("e-consent").textContent = "We couldn't send your details. Please check your connection and try again.";
-      return;
-    }
-    try { sessionStorage.setItem("tacs_brc", JSON.stringify(view)); } catch(e){}
+  const view = { n: "", g: A.grade, gd: A.gender || "", go: A.goal || "", c: A.challenge, ch: A.child, p: A.parent,
+    t: A.trigger, tl: A.timeline, f: A.fee, s: r.score, b: r.band, st: r.status, nri: 0 };
+  if (window.TacsBoardingSurvey && window.TacsBoardingSurvey.navigateToReport) {
+    window.TacsBoardingSurvey.navigateToReport(view, CONFIG.REPORT_URL);
+    return;
   }
-  location.href = CONFIG.THANK_YOU_URL;
+  try { sessionStorage.setItem("tacs_brc", JSON.stringify(view)); } catch(e){}
+  location.href = CONFIG.REPORT_URL + (location.search || "");
 }
 
 render();

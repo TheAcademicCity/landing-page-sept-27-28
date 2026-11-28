@@ -27,6 +27,67 @@
 
   var currentIntent = 'general';
   var previousOverflow = '';
+  var enquirySuccessPanel = document.getElementById('enquirySuccessPanel');
+  var enquirySuccessMessage = document.getElementById('enquirySuccessMessage');
+  var enquiryModalTitle = document.getElementById('enquiryModalTitle');
+  var enquiryModalLabel = document.querySelector('.enquiry-modal-label');
+  var SURVEY_VARIANT_PATH = '/best-boarding-school-survey/';
+  var SURVEY_EC_PENDING_KEY = 'tacs_survey_ec_pending';
+
+  function isSurveyReportPage() {
+    return /\/best-boarding-school-survey\/report\.html$/i.test(
+      window.location.pathname || '',
+    );
+  }
+
+  function getSurveyAttributionSearchParams() {
+    var params = new URLSearchParams(window.location.search);
+    if (Array.from(params.keys()).length > 0) return params;
+    if (!isSurveyReportPage()) return params;
+    try {
+      var stored = sessionStorage.getItem('tacs_survey_entry_search');
+      if (stored) return new URLSearchParams(String(stored).replace(/^\?/, ''));
+    } catch (e) {
+      /* ignore */
+    }
+    return params;
+  }
+
+  function getSurveyVariantPageUrl() {
+    var url = new URL(SURVEY_VARIANT_PATH, window.location.origin);
+    getSurveyAttributionSearchParams().forEach(function (value, key) {
+      url.searchParams.set(key, value);
+    });
+    return url.href;
+  }
+
+  function resetEnquiryModalView() {
+    if (enquiryForm) enquiryForm.hidden = false;
+    if (enquirySuccessPanel) enquirySuccessPanel.hidden = true;
+    if (enquirySubtitle) enquirySubtitle.hidden = false;
+    if (enquiryModalLabel) enquiryModalLabel.hidden = false;
+    if (enquiryModalTitle) {
+      enquiryModalTitle.hidden = false;
+      if (enquiryModalTitle.getAttribute('data-default-title')) {
+        enquiryModalTitle.textContent =
+          enquiryModalTitle.getAttribute('data-default-title');
+      }
+    }
+  }
+
+  function showInlineEnquirySuccess(message) {
+    if (!enquiryForm || !enquirySuccessPanel) return false;
+    enquiryForm.hidden = true;
+    enquirySuccessPanel.hidden = false;
+    if (enquirySubtitle) enquirySubtitle.hidden = true;
+    if (enquirySuccessMessage) {
+      enquirySuccessMessage.textContent =
+        message || 'Thank you. Our admissions team will be in touch soon.';
+    }
+    var closeBtn = document.getElementById('enquirySuccessCloseBtn');
+    if (closeBtn) setTimeout(function () { closeBtn.focus(); }, 50);
+    return true;
+  }
 
   function setIntent(intent) {
     currentIntent = intent === 'brochure' ? 'brochure' : 'general';
@@ -47,9 +108,20 @@
     }
   }
 
-  function openEnquiryModal(intent) {
+  function openEnquiryModal(intent, options) {
     if (!enquiryModal) return;
+    options = options || {};
+    resetEnquiryModalView();
     setIntent(intent || 'general');
+    if (enquiryModalTitle && !enquiryModalTitle.getAttribute('data-default-title')) {
+      enquiryModalTitle.setAttribute('data-default-title', enquiryModalTitle.textContent);
+    }
+    if (options.title && enquiryModalTitle) {
+      enquiryModalTitle.textContent = options.title;
+    }
+    if (options.subtitle && enquirySubtitle) {
+      enquirySubtitle.textContent = options.subtitle;
+    }
     enquiryModal.classList.add('is-open');
     enquiryModal.setAttribute('aria-hidden', 'false');
     previousOverflow = document.body.style.overflow;
@@ -67,6 +139,7 @@
     if (window.location.hash.indexOf('enquiry') !== -1) {
       history.replaceState(null, '', window.location.pathname + window.location.search);
     }
+    resetEnquiryModalView();
   }
 
   function getThankYouPageUrl(intent) {
@@ -74,7 +147,55 @@
     if (intent === 'brochure') {
       url.searchParams.set('brochure', '1');
     }
+    if (isSurveyReportPage()) {
+      getSurveyAttributionSearchParams().forEach(function (value, key) {
+        if (!url.searchParams.has(key)) url.searchParams.set(key, value);
+      });
+    }
     return url.pathname + url.search;
+  }
+
+  function clearSurveyEcPending() {
+    try {
+      sessionStorage.removeItem(SURVEY_EC_PENDING_KEY);
+    } catch (e) {
+      /* ignore */
+    }
+  }
+
+  function storeSurveyEcPending(form, conversionEligible) {
+    if (!conversionEligible) {
+      clearSurveyEcPending();
+      return;
+    }
+    try {
+      sessionStorage.setItem(
+        SURVEY_EC_PENDING_KEY,
+        JSON.stringify({
+          at: Date.now(),
+          email: form.email.value.trim(),
+          phone: formatMobileForCrm(form),
+        }),
+      );
+    } catch (e) {
+      /* thank-you may still fire conversion without EC if storage fails */
+    }
+  }
+
+  function markSurveyEnquirySuccess(result) {
+    try {
+      sessionStorage.setItem(
+        'tacs_survey_enquiry_ok',
+        JSON.stringify({
+          at: Date.now(),
+          conversion_eligible: result.conversion_eligible === true,
+          eventId: result.conversion_event_id || '',
+          crm_outcome: result.crm_outcome || '',
+        }),
+      );
+    } catch (e) {
+      /* storage unavailable — thank-you page will show direct-access state */
+    }
   }
 
   function goToThankYouPage(intent) {
@@ -98,7 +219,10 @@
 
     event.preventDefault();
     var intent = trigger.getAttribute('data-enquiry-intent') || parseIntentFromHref(trigger.getAttribute('href'));
-    openEnquiryModal(intent);
+    openEnquiryModal(intent, {
+      title: trigger.getAttribute('data-enquiry-title') || '',
+      subtitle: trigger.getAttribute('data-enquiry-subtitle') || '',
+    });
   });
 
   document.querySelectorAll('[data-enquiry-close]').forEach(function (el) {
@@ -130,8 +254,11 @@
   var enquiryPageError = document.getElementById('enquiryPageFormError');
 
   function getUtmParams() {
+    var searchParams = isSurveyReportPage()
+      ? getSurveyAttributionSearchParams()
+      : new URLSearchParams(window.location.search);
     if (window.TacsUtmAttribution && window.TacsUtmAttribution.parse) {
-      return window.TacsUtmAttribution.parse(new URLSearchParams(window.location.search));
+      return window.TacsUtmAttribution.parse(searchParams);
     }
     return {
       utm_source: 'Direct-GAds',
@@ -233,8 +360,12 @@
       campus: (form.campus && form.campus.value) || 'Bangalore',
       email: form.email.value.trim(),
       intent: intent,
-      sourcePath: window.location.pathname,
-      page_url: window.location.href,
+      sourcePath: isSurveyReportPage()
+        ? SURVEY_VARIANT_PATH
+        : window.location.pathname,
+      page_url: isSurveyReportPage()
+        ? getSurveyVariantPageUrl()
+        : window.location.href,
       utm_source: utm.utm_source,
       utm_medium: utm.utm_medium,
       utm_campaign: utm.utm_campaign,
@@ -272,8 +403,16 @@
         submitBtn.textContent = 'Submitting...';
       }
 
+      var surveyReport = isSurveyReportPage();
+      if (surveyReport) {
+        clearSurveyEcPending();
+      }
+
+      /* Landing pages: form_submission + EC before CRM (unchanged). Survey report: no lead signals until CRM OK + thank-you. */
       var trackingPromise =
-        window.LandingAnalytics && window.LandingAnalytics.sendFormSubmission
+        !surveyReport &&
+        window.LandingAnalytics &&
+        window.LandingAnalytics.sendFormSubmission
           ? window.LandingAnalytics.sendFormSubmission(buildTrackingData(form, intent))
           : Promise.resolve();
 
@@ -294,7 +433,10 @@
             throw new Error(payload.result.message || 'Something went wrong. Please try again.');
           }
 
-          form.reset();
+          if (isSurveyReportPage()) {
+            storeSurveyEcPending(form, payload.result.conversion_eligible === true);
+          }
+
           try {
             if (payload.result.conversion_eligible && payload.result.conversion_event_id) {
               sessionStorage.setItem(
@@ -310,9 +452,21 @@
           } catch (storageErr) {
             /* sessionStorage unavailable — thank-you page skips OpenAI conversion */
           }
+
+          form.reset();
+
+          if (isSurveyReportPage()) {
+            markSurveyEnquirySuccess(payload.result);
+            goToThankYouPage(intent);
+            return;
+          }
+
           goToThankYouPage(intent);
         })
         .catch(function (error) {
+          if (isSurveyReportPage()) {
+            clearSurveyEcPending();
+          }
           if (errorEl) {
             errorEl.textContent = error.message || 'Something went wrong. Please try again.';
           }
