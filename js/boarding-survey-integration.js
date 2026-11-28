@@ -32,10 +32,22 @@
     } catch (e) {
       return false;
     }
+    if (
+      global.TacsSurveyAttribution &&
+      global.TacsSurveyAttribution.captureFromLocation
+    ) {
+      global.TacsSurveyAttribution.captureFromLocation();
+    }
     var dest = thankYouPath || 'report.html';
-    var search = global.location.search || '';
-    if (search) {
-      dest += (dest.indexOf('?') >= 0 ? '&' : '?') + search.replace(/^\?/, '');
+    var attributionQuery =
+      global.TacsSurveyAttribution &&
+      global.TacsSurveyAttribution.attributionQueryString
+        ? global.TacsSurveyAttribution.attributionQueryString()
+        : global.location.search || '';
+    if (attributionQuery) {
+      dest +=
+        (dest.indexOf('?') >= 0 ? '&' : '') +
+        String(attributionQuery).replace(/^\?/, '');
     }
     global.location.href = dest;
     return true;

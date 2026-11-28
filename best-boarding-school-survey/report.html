@@ -924,9 +924,6 @@ function bindSurveyWhatsappClick(el, placement) {
     pushWhatsappOutbound(el.href || el.getAttribute("href") || "", placement);
   });
 }
-try {
-  if (location.search) sessionStorage.setItem("tacs_survey_entry_search", location.search);
-} catch (e) {}
 const TICK = '<svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="9" fill="#2d945c"/><path d="m5.2 9.2 2.4 2.4 5-5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 /* ---------- Read the result handed over by the survey ---------- */
@@ -1069,7 +1066,8 @@ const REPORT_WA_URL = "https://wa.me/919364898405?text=I%20want%20to%20know%20mo
 <script src="../js/google-ads-call-conversion.js?v=20261103oaicall2"></script>
 <script src="../js/call-link.js?v=20261001gadscall"></script>
 <script src="../js/site-chrome.js?v=20260924aboutm"></script>
-<script src="../js/boarding-survey-integration.js?v=20261128report"></script>
+<script src="../js/survey-attribution.js?v=20261129attrib"></script>
+<script src="../js/boarding-survey-integration.js?v=20261129attrib"></script>
 <script src="../js/survey-thank-you.js?v=20261129crmgted"></script>
 <script src="../js/country-codes-data.js?v=20261003cc"></script>
 <script src="../js/country-codes.js?v=20261003ccnarrow"></script>

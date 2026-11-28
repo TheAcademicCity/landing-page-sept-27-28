@@ -41,16 +41,25 @@
   }
 
   function getSurveyAttributionSearchParams() {
-    var params = new URLSearchParams(window.location.search);
-    if (Array.from(params.keys()).length > 0) return params;
-    if (!isSurveyReportPage()) return params;
+    if (
+      isSurveyReportPage() &&
+      window.TacsSurveyAttribution &&
+      window.TacsSurveyAttribution.getSearchParams
+    ) {
+      return window.TacsSurveyAttribution.getSearchParams();
+    }
+    if (!isSurveyReportPage()) {
+      return new URLSearchParams(window.location.search);
+    }
     try {
       var stored = sessionStorage.getItem('tacs_survey_entry_search');
-      if (stored) return new URLSearchParams(String(stored).replace(/^\?/, ''));
+      if (stored) {
+        return new URLSearchParams(String(stored).replace(/^\?/, ''));
+      }
     } catch (e) {
       /* ignore */
     }
-    return params;
+    return new URLSearchParams();
   }
 
   function getSurveyVariantPageUrl() {
