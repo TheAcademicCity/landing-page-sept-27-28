@@ -76,41 +76,49 @@
   }
 
   /**
+   * Mobile auto-popup: open when 30s on page OR 65% scroll depth (whichever is first).
+   *
    * @param {object} state
    * @param {number} now — timestamp ms
    * @param {object} [config]
-   * @returns {{ trigger: boolean, state: object, reason?: string }}
+   * @returns {{
+   *   trigger: boolean,
+   *   state: object,
+   *   reason?: string,
+   *   timerThresholdReached?: boolean,
+   *   scrollThresholdReached?: boolean,
+   *   elapsedMs?: number,
+   *   currentScrollPercent?: number,
+   *   peakScrollPercent?: number,
+   * }}
    */
-  function evaluateMobileScrollExit(state, now, config) {
+  function evaluateMobileAutoPopup(state, now, config) {
     config = config || {};
     var minTime = config.minTimeMs != null ? config.minTimeMs : 30000;
     var minRatio = config.minScrollRatio != null ? config.minScrollRatio : 0.65;
-    var upPx = config.scrollUpPx != null ? config.scrollUpPx : 200;
-    var upWindow = config.scrollUpWindowMs != null ? config.scrollUpWindowMs : 2500;
 
     var next = {
       pageStart: state.pageStart,
       peakScrollY: state.peakScrollY,
       peakScrollRatio: state.peakScrollRatio || 0,
-      lastScrollY: state.lastScrollY,
-      upAnchorY: state.upAnchorY,
-      upAnchorTime: state.upAnchorTime,
       scrollMax: state.scrollMax,
       suppressed: state.suppressed,
       currentScrollY: state.currentScrollY,
-      upwardWindowExpireCount: state.upwardWindowExpireCount || 0,
-      lastUpwardResetReason: state.lastUpwardResetReason || '',
-      lastQualifyingUpPx: state.lastQualifyingUpPx || 0,
-      lastQualifyingUpElapsedMs: state.lastQualifyingUpElapsedMs || 0,
     };
 
     if (next.suppressed) {
-      return { trigger: false, state: next, reason: 'suppressed' };
+      return {
+        trigger: false,
+        state: next,
+        reason: 'suppressed',
+        timerThresholdReached: false,
+        scrollThresholdReached: false,
+      };
     }
 
     var y = next.currentScrollY;
-    var prevY = next.lastScrollY;
     var scrollMax = Math.max(next.scrollMax, 1);
+    var elapsed = now - next.pageStart;
 
     if (next.peakScrollY > 0 && next.peakScrollRatio <= 0) {
       next.peakScrollRatio = next.peakScrollY / scrollMax;
@@ -119,64 +127,48 @@
     if (y > next.peakScrollY) {
       next.peakScrollY = y;
       next.peakScrollRatio = y / scrollMax;
-      next.upAnchorY = null;
-      next.upAnchorTime = 0;
-      next.lastUpwardResetReason = 'peak_extended';
     }
 
-    if (now - next.pageStart < minTime) {
-      next.lastScrollY = y;
-      return { trigger: false, state: next, reason: 'dwell_under_30s' };
+    var currentRatio = y / scrollMax;
+    var timerReached = elapsed >= minTime;
+    var scrollReached =
+      currentRatio >= minRatio || next.peakScrollRatio >= minRatio;
+
+    var meta = {
+      timerThresholdReached: timerReached,
+      scrollThresholdReached: scrollReached,
+      elapsedMs: elapsed,
+      currentScrollPercent: Math.round(currentRatio * 1000) / 10,
+      peakScrollPercent: Math.round(next.peakScrollRatio * 1000) / 10,
+    };
+
+    if (scrollReached && elapsed < minTime) {
+      return Object.assign(
+        { trigger: true, state: next, reason: 'scroll_65pct' },
+        meta,
+      );
+    }
+    if (timerReached) {
+      return Object.assign(
+        { trigger: true, state: next, reason: 'timer_30s' },
+        meta,
+      );
+    }
+    if (scrollReached) {
+      return Object.assign(
+        { trigger: true, state: next, reason: 'scroll_65pct' },
+        meta,
+      );
     }
 
-    if (next.peakScrollRatio < minRatio) {
-      next.lastScrollY = y;
-      return { trigger: false, state: next, reason: 'depth_under_65pct' };
-    }
-
-    if (y < prevY) {
-      var windowExpiredThisFrame = false;
-      if (
-        next.upAnchorY !== null &&
-        next.upAnchorTime > 0 &&
-        now - next.upAnchorTime > upWindow
-      ) {
-        next.upwardWindowExpireCount += 1;
-        next.lastUpwardResetReason = 'window_elapsed';
-        next.upAnchorY = prevY;
-        next.upAnchorTime = now;
-        windowExpiredThisFrame = true;
-      } else if (next.upAnchorY === null) {
-        next.upAnchorY = prevY;
-        next.upAnchorTime = now;
-        next.lastUpwardResetReason = 'gesture_started';
-      }
-      var upDist = next.upAnchorY - y;
-      var upElapsed = now - next.upAnchorTime;
-      if (upDist >= upPx && upElapsed <= upWindow) {
-        next.lastQualifyingUpPx = upDist;
-        next.lastQualifyingUpElapsedMs = upElapsed;
-        next.lastScrollY = y;
-        return { trigger: true, state: next, reason: 'trigger_ok' };
-      }
-      next.lastScrollY = y;
-      if (windowExpiredThisFrame) {
-        return {
-          trigger: false,
-          state: next,
-          reason: 'upward_window_expired',
-        };
-      }
-      return { trigger: false, state: next, reason: 'upward_insufficient' };
-    }
-    if (y > prevY + 5) {
-      next.upAnchorY = null;
-      next.upAnchorTime = 0;
-      next.lastUpwardResetReason = 'scrolled_down';
-    }
-
-    next.lastScrollY = y;
-    return { trigger: false, state: next, reason: 'scrolling_down_or_flat' };
+    return Object.assign(
+      {
+        trigger: false,
+        state: next,
+        reason: 'waiting_for_timer_or_depth',
+      },
+      meta,
+    );
   }
 
   return {
@@ -187,6 +179,6 @@
     readPageScrollY: readPageScrollY,
     readPageScrollMax: readPageScrollMax,
     isDesktopExitIntentMouseEvent: isDesktopExitIntentMouseEvent,
-    evaluateMobileScrollExit: evaluateMobileScrollExit,
+    evaluateMobileAutoPopup: evaluateMobileAutoPopup,
   };
 });
