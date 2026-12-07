@@ -98,6 +98,10 @@
       scrollMax: state.scrollMax,
       suppressed: state.suppressed,
       currentScrollY: state.currentScrollY,
+      upwardWindowExpireCount: state.upwardWindowExpireCount || 0,
+      lastUpwardResetReason: state.lastUpwardResetReason || '',
+      lastQualifyingUpPx: state.lastQualifyingUpPx || 0,
+      lastQualifyingUpElapsedMs: state.lastQualifyingUpElapsedMs || 0,
     };
 
     if (next.suppressed) {
@@ -117,6 +121,7 @@
       next.peakScrollRatio = y / scrollMax;
       next.upAnchorY = null;
       next.upAnchorTime = 0;
+      next.lastUpwardResetReason = 'peak_extended';
     }
 
     if (now - next.pageStart < minTime) {
@@ -130,17 +135,32 @@
     }
 
     if (y < prevY) {
-      if (next.upAnchorY === null) {
+      var windowExpiredThisFrame = false;
+      if (
+        next.upAnchorY !== null &&
+        next.upAnchorTime > 0 &&
+        now - next.upAnchorTime > upWindow
+      ) {
+        next.upwardWindowExpireCount += 1;
+        next.lastUpwardResetReason = 'window_elapsed';
         next.upAnchorY = prevY;
         next.upAnchorTime = now;
+        windowExpiredThisFrame = true;
+      } else if (next.upAnchorY === null) {
+        next.upAnchorY = prevY;
+        next.upAnchorTime = now;
+        next.lastUpwardResetReason = 'gesture_started';
       }
       var upDist = next.upAnchorY - y;
       var upElapsed = now - next.upAnchorTime;
       if (upDist >= upPx && upElapsed <= upWindow) {
+        next.lastQualifyingUpPx = upDist;
+        next.lastQualifyingUpElapsedMs = upElapsed;
         next.lastScrollY = y;
         return { trigger: true, state: next, reason: 'trigger_ok' };
       }
-      if (upElapsed > upWindow) {
+      next.lastScrollY = y;
+      if (windowExpiredThisFrame) {
         return {
           trigger: false,
           state: next,
@@ -152,6 +172,7 @@
     if (y > prevY + 5) {
       next.upAnchorY = null;
       next.upAnchorTime = 0;
+      next.lastUpwardResetReason = 'scrolled_down';
     }
 
     next.lastScrollY = y;
