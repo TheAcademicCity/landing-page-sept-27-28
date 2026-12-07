@@ -58,19 +58,20 @@
     if (next.suppressed) return { trigger: false, state: next };
     if (now - next.pageStart < minTime) return { trigger: false, state: next };
 
-    var scrollMax = Math.max(next.scrollMax, 1);
-    if (next.peakScrollY / scrollMax < minRatio) {
-      next.lastScrollY = next.currentScrollY;
-      return { trigger: false, state: next };
-    }
-
     var y = next.currentScrollY;
     var prevY = next.lastScrollY;
 
+    /* Peak must reflect current position before depth check (fixes mobile never passing 65%). */
     if (y > next.peakScrollY) {
       next.peakScrollY = y;
       next.upAnchorY = null;
       next.upAnchorTime = 0;
+    }
+
+    var scrollMax = Math.max(next.scrollMax, 1);
+    if (next.peakScrollY / scrollMax < minRatio) {
+      next.lastScrollY = y;
+      return { trigger: false, state: next };
     }
 
     if (y < prevY) {

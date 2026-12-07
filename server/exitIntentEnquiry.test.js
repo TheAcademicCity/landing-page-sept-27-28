@@ -78,6 +78,22 @@ describe('exitIntentEnquiryLogic', () => {
     assert.equal(r.trigger, false);
   });
 
+  it('records peak from current scroll before depth ratio (no pre-seeded peak)', () => {
+    const state = {
+      pageStart: 1000,
+      peakScrollY: 0,
+      lastScrollY: 0,
+      upAnchorY: null,
+      upAnchorTime: 0,
+      scrollMax: 1000,
+      suppressed: false,
+      currentScrollY: 700,
+    };
+    const r = logic.evaluateMobileScrollExit(state, 40000);
+    assert.equal(r.trigger, false);
+    assert.equal(r.state.peakScrollY, 700);
+  });
+
   it('mobile scroll exit does not trigger at 60% depth', () => {
     const state = {
       pageStart: 1000,
