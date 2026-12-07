@@ -1,4 +1,4 @@
-(function () {
+﻿(function () {
   /**
    * Enquiry API — must match the host where server/server.js is proxied (or served).
    * Production landing: https://admission-enquiry.theacademiccity.com/... → same-origin /api/enquiry
@@ -296,6 +296,44 @@
     return String(form.mobile.value || '').replace(/\D/g, '');
   }
 
+  function sanitizeMobileInputEl(input) {
+    if (!input) return;
+    var digits = String(input.value || '').replace(/\D/g, '');
+    var form = input.form;
+    if (form && form.elements.namedItem('country_code')) {
+      var dial = getDialCode(form);
+      if (dial === '+91' && digits.length > 10) {
+        digits = digits.slice(0, 10);
+      } else if (digits.length > 14) {
+        digits = digits.slice(0, 14);
+      }
+    } else if (digits.length > 14) {
+      digits = digits.slice(0, 14);
+    }
+    if (input.value !== digits) {
+      input.value = digits;
+    }
+  }
+
+  function bindMobileNumericInputs() {
+    var forms = document.querySelectorAll('#enquire-now-form, #enquiry-form');
+    forms.forEach(function (form) {
+      var mobile = form.elements.namedItem('mobile');
+      if (!mobile || mobile.type === 'hidden') return;
+      mobile.addEventListener('input', function () {
+        sanitizeMobileInputEl(mobile);
+      });
+      var country = form.elements.namedItem('country_code');
+      if (country) {
+        country.addEventListener('change', function () {
+          sanitizeMobileInputEl(mobile);
+        });
+      }
+    });
+  }
+
+  bindMobileNumericInputs();
+
   function formatMobileForCrm(form) {
     var dial = getDialCode(form);
     var national = getNationalPhoneDigits(form);
@@ -332,7 +370,7 @@
     if (dial === '+91' && national.length !== 10) {
       return 'Please enter a valid 10-digit Indian mobile number.';
     }
-    if (national.length < 6) {
+    if (national.length < 6 || national.length > 14) {
       return 'Please enter a valid mobile number.';
     }
     var email = form.email.value.trim();
@@ -470,6 +508,12 @@
             return;
           }
 
+          try {
+            sessionStorage.setItem('tacs_landing_enquiry_submitted', '1');
+          } catch (submitFlagErr) {
+            /* exit-intent suppression may be unavailable */
+          }
+
           goToThankYouPage(intent);
         })
         .catch(function (error) {
@@ -522,4 +566,14 @@
       }),
     );
   }
+
+  window.TacsEnquiryModal = {
+    open: function (intent, options) {
+      openEnquiryModal(intent || 'general', options || {});
+    },
+    close: closeEnquiryModal,
+    isOpen: function () {
+      return !!(enquiryModal && enquiryModal.classList.contains('is-open'));
+    },
+  };
 })();
