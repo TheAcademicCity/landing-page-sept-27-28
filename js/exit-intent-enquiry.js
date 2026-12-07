@@ -27,6 +27,11 @@
       timeOnPageMs: 0,
       upwardScrollPx: 0,
       upwardScrollWindowMs: 0,
+      upwardGestureStartTime: 0,
+      upwardWindowExpireCount: 0,
+      lastUpwardResetReason: '',
+      lastQualifyingUpPx: 0,
+      lastQualifyingUpElapsedMs: 0,
       tacsExitIntentShown: null,
       tacsLandingEnquirySubmitted: null,
       enquiryModalOpen: false,
@@ -203,6 +208,10 @@
       lastScrollY: logic.readPageScrollY(document, window),
       upAnchorY: null,
       upAnchorTime: 0,
+      upwardWindowExpireCount: 0,
+      lastUpwardResetReason: '',
+      lastQualifyingUpPx: 0,
+      lastQualifyingUpElapsedMs: 0,
       scrollMax: logic.readPageScrollMax(document, window),
       suppressed: false,
       currentScrollY: logic.readPageScrollY(document, window),
@@ -216,6 +225,7 @@
 
     function onScrollFrame() {
       scrollTicking = false;
+      if (diag) diag.scrollEventCount += 1;
       patchDiag({ armed: armed, mobileDisabled: mobileDisabled });
       refreshSessionFlags();
 
@@ -230,6 +240,10 @@
         return;
       }
 
+      var nowTs = Date.now();
+      var result = logic.evaluateMobileScrollExit(scrollState, nowTs);
+      scrollState = result.state;
+
       var upPx = 0;
       if (
         scrollState.upAnchorY !== null &&
@@ -239,12 +253,7 @@
       }
       upwardPxDiag = upPx;
       upwardWindowDiag =
-        scrollState.upAnchorTime > 0
-          ? Date.now() - scrollState.upAnchorTime
-          : 0;
-
-      var result = logic.evaluateMobileScrollExit(scrollState, Date.now());
-      scrollState = result.state;
+        scrollState.upAnchorTime > 0 ? nowTs - scrollState.upAnchorTime : 0;
 
       patchDiag({
         peakScrollY: scrollState.peakScrollY,
@@ -253,6 +262,11 @@
         ) / 10,
         upwardScrollPx: upwardPxDiag,
         upwardScrollWindowMs: upwardWindowDiag,
+        upwardGestureStartTime: scrollState.upAnchorTime || 0,
+        upwardWindowExpireCount: scrollState.upwardWindowExpireCount || 0,
+        lastUpwardResetReason: scrollState.lastUpwardResetReason || '',
+        lastQualifyingUpPx: scrollState.lastQualifyingUpPx || 0,
+        lastQualifyingUpElapsedMs: scrollState.lastQualifyingUpElapsedMs || 0,
         lastEvalReason: result.reason || '',
         lastEvalTrigger: !!result.trigger,
       });
@@ -267,7 +281,6 @@
     function onScrollThrottled() {
       if (scrollTicking) return;
       scrollTicking = true;
-      if (diag) diag.scrollEventCount += 1;
       requestAnimationFrame(onScrollFrame);
     }
 
@@ -349,9 +362,9 @@
       },
     };
     var cs = document.currentScript;
-    var dbgBase = 'js/exit-intent-enquiry-debug.js?v=20261207exitdbg';
+    var dbgBase = 'js/exit-intent-enquiry-debug.js?v=20261207upwin';
     if (cs && cs.src) {
-      dbgBase = cs.src.replace(/exit-intent-enquiry\.js.*$/, 'exit-intent-enquiry-debug.js?v=20261207exitdbg');
+      dbgBase = cs.src.replace(/exit-intent-enquiry\.js.*$/, 'exit-intent-enquiry-debug.js?v=20261207upwin');
     }
     var dbgScript = document.createElement('script');
     dbgScript.src = dbgBase;

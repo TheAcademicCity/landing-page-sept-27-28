@@ -4,6 +4,37 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const logic = require('../js/exit-intent-enquiry-logic.js');
 
+function mobileExitBase(overrides) {
+  return Object.assign(
+    {
+      pageStart: 1000,
+      peakScrollY: 700,
+      peakScrollRatio: 0.7,
+      lastScrollY: 700,
+      upAnchorY: null,
+      upAnchorTime: 0,
+      scrollMax: 1000,
+      suppressed: false,
+      currentScrollY: 700,
+      upwardWindowExpireCount: 0,
+      lastUpwardResetReason: '',
+    },
+    overrides,
+  );
+}
+
+function evalSteps(logic, initial, steps) {
+  let state = mobileExitBase(initial);
+  let last;
+  for (const step of steps) {
+    state.currentScrollY = step.y;
+    if (step.lastY != null) state.lastScrollY = step.lastY;
+    last = logic.evaluateMobileScrollExit(state, step.t);
+    state = last.state;
+  }
+  return last;
+}
+
 describe('exitIntentEnquiryLogic', () => {
   it('excludes survey and thank-you paths', () => {
     assert.equal(logic.isPathExcluded('/best-boarding-school-survey/index.html'), true);
@@ -151,6 +182,121 @@ describe('exitIntentEnquiryLogic', () => {
     state.lastScrollY = 700;
     const r = logic.evaluateMobileScrollExit(state, 50000);
     assert.equal(r.trigger, true);
+  });
+
+  it('upward window expires after 2.5s and resets anchor (no permanent block)', () => {
+    const state = mobileExitBase({
+      currentScrollY: 500,
+      lastScrollY: 510,
+      upAnchorY: 700,
+      upAnchorTime: 40000,
+    });
+    const r = logic.evaluateMobileScrollExit(state, 43000);
+    assert.equal(r.trigger, false);
+    assert.equal(r.reason, 'upward_window_expired');
+    assert.equal(r.state.upAnchorY, 510);
+    assert.equal(r.state.upAnchorTime, 43000);
+    assert.equal(r.state.upwardWindowExpireCount, 1);
+    assert.equal(r.state.lastUpwardResetReason, 'window_elapsed');
+    assert.notEqual(r.state.upAnchorTime, 40000);
+  });
+
+  it('starts a new upward window after expiry on continued upward scroll', () => {
+    let state = mobileExitBase({
+      currentScrollY: 500,
+      lastScrollY: 510,
+      upAnchorY: 700,
+      upAnchorTime: 40000,
+    });
+    let r = logic.evaluateMobileScrollExit(state, 43000);
+    state = r.state;
+    state.currentScrollY = 280;
+    state.lastScrollY = 500;
+    r = logic.evaluateMobileScrollExit(state, 43500);
+    assert.equal(r.trigger, true);
+    assert.equal(r.reason, 'trigger_ok');
+    assert.ok(r.state.lastQualifyingUpPx >= 220);
+  });
+
+  it('220px upward within 1 second triggers', () => {
+    const state = mobileExitBase({
+      currentScrollY: 480,
+      lastScrollY: 700,
+      upAnchorY: 700,
+      upAnchorTime: 40000,
+    });
+    const r = logic.evaluateMobileScrollExit(state, 40900);
+    assert.equal(r.trigger, true);
+    assert.equal(r.reason, 'trigger_ok');
+  });
+
+  it('220px spread over 15 seconds does NOT trigger', () => {
+    const steps = [];
+    let y = 700;
+    for (let i = 0; i < 11; i += 1) {
+      const lastY = y;
+      y -= 20;
+      steps.push({ y, lastY, t: 40000 + i * 1500 });
+    }
+    const r = evalSteps(logic, {}, steps);
+    assert.equal(r.trigger, false);
+    assert.ok(r.state.upwardWindowExpireCount >= 1);
+  });
+
+  it('slow upward scroll then fast flick triggers on the qualifying segment', () => {
+    const slow = [];
+    let y = 700;
+    for (let i = 0; i < 8; i += 1) {
+      const lastY = y;
+      y -= 15;
+      slow.push({ y, lastY, t: 40000 + i * 2000 });
+    }
+    let r = evalSteps(logic, {}, slow);
+    assert.equal(r.trigger, false);
+    const lastY = r.state.currentScrollY;
+    r = logic.evaluateMobileScrollExit(
+      Object.assign({}, r.state, { currentScrollY: lastY - 220, lastScrollY: lastY }),
+      56000,
+    );
+    assert.equal(r.trigger, true);
+  });
+
+  it('downward scrolling resets upward distance accumulation', () => {
+    const state = mobileExitBase({
+      currentScrollY: 800,
+      lastScrollY: 650,
+      upAnchorY: 700,
+      upAnchorTime: 40000,
+    });
+    const r = logic.evaluateMobileScrollExit(state, 40500);
+    assert.equal(r.trigger, false);
+    assert.equal(r.state.upAnchorY, null);
+    assert.equal(r.state.lastUpwardResetReason, 'scrolled_down');
+  });
+
+  it('clears stale upAnchorTime after long expired upward scroll (prod regression)', () => {
+    const state = mobileExitBase({
+      currentScrollY: 126,
+      lastScrollY: 140,
+      upAnchorY: 700,
+      upAnchorTime: 40000,
+    });
+    const r = logic.evaluateMobileScrollExit(state, 55500);
+    assert.equal(r.reason, 'upward_window_expired');
+    assert.equal(r.state.upAnchorTime, 55500);
+    assert.equal(r.state.upAnchorY, 140);
+    assert.ok(r.state.upwardWindowExpireCount >= 1);
+  });
+
+  it('suppressed state blocks mobile trigger (once-per-session path)', () => {
+    const state = mobileExitBase({
+      currentScrollY: 480,
+      lastScrollY: 700,
+      suppressed: true,
+    });
+    const r = logic.evaluateMobileScrollExit(state, 50000);
+    assert.equal(r.trigger, false);
+    assert.equal(r.reason, 'suppressed');
   });
 
   it('mobile scroll exit does not trigger at 60% depth', () => {
