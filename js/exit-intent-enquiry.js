@@ -84,10 +84,14 @@
     var mobileDisabled = false;
 
     function scrollMaxPx() {
-      return Math.max(
-        document.documentElement.scrollHeight - window.innerHeight,
-        1,
-      );
+      var docEl = document.documentElement;
+      var body = document.body;
+      var docH = docEl ? docEl.scrollHeight : 0;
+      var bodyH = body ? body.scrollHeight : 0;
+      var viewH = window.innerHeight || 0;
+      return Math.max(docH, bodyH) - viewH > 0
+        ? Math.max(docH, bodyH) - viewH
+        : 1;
     }
 
     function onScrollFrame() {
@@ -98,7 +102,12 @@
         return;
       }
 
-      scrollState.currentScrollY = window.scrollY || window.pageYOffset || 0;
+      var docEl = document.documentElement;
+      scrollState.currentScrollY =
+        window.scrollY ||
+        window.pageYOffset ||
+        (docEl && docEl.scrollTop) ||
+        0;
       scrollState.scrollMax = scrollMaxPx();
 
       var result = logic.evaluateMobileScrollExit(scrollState, Date.now());
