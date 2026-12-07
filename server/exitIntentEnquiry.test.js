@@ -78,6 +78,25 @@ describe('exitIntentEnquiryLogic', () => {
     assert.equal(r.trigger, false);
   });
 
+  it('records peak during dwell before 30s elapsed', () => {
+    const state = {
+      pageStart: 1000,
+      peakScrollY: 0,
+      peakScrollRatio: 0,
+      lastScrollY: 0,
+      upAnchorY: null,
+      upAnchorTime: 0,
+      scrollMax: 1000,
+      suppressed: false,
+      currentScrollY: 700,
+    };
+    const r = logic.evaluateMobileScrollExit(state, 5000);
+    assert.equal(r.trigger, false);
+    assert.equal(r.reason, 'dwell_under_30s');
+    assert.equal(r.state.peakScrollY, 700);
+    assert.equal(r.state.peakScrollRatio, 0.7);
+  });
+
   it('records peak from current scroll before depth ratio (no pre-seeded peak)', () => {
     const state = {
       pageStart: 1000,
@@ -92,6 +111,46 @@ describe('exitIntentEnquiryLogic', () => {
     const r = logic.evaluateMobileScrollExit(state, 40000);
     assert.equal(r.trigger, false);
     assert.equal(r.state.peakScrollY, 700);
+  });
+
+  it('isMobileScrollExitMode uses coarse pointer and touch fallbacks', () => {
+    const coarse = (q) => ({
+      matches:
+        q === '(hover: none) and (pointer: coarse)' ||
+        q === '(any-pointer: coarse) and (any-hover: none)',
+    });
+    assert.equal(logic.isMobileScrollExitMode(coarse, { maxTouchPoints: 0 }), true);
+
+    const narrowTouch = (q) => ({
+      matches: q === '(max-width: 767px)',
+    });
+    assert.equal(
+      logic.isMobileScrollExitMode(narrowTouch, { maxTouchPoints: 5 }),
+      true,
+    );
+
+    const desktop = (q) => ({ matches: false });
+    assert.equal(
+      logic.isMobileScrollExitMode(desktop, { maxTouchPoints: 0 }),
+      false,
+    );
+  });
+
+  it('depth uses peakScrollRatio so shrinking scrollMax does not revoke depth', () => {
+    const state = {
+      pageStart: 1000,
+      peakScrollY: 700,
+      peakScrollRatio: 0.7,
+      lastScrollY: 700,
+      upAnchorY: null,
+      upAnchorTime: 0,
+      scrollMax: 2000,
+      suppressed: false,
+      currentScrollY: 450,
+    };
+    state.lastScrollY = 700;
+    const r = logic.evaluateMobileScrollExit(state, 50000);
+    assert.equal(r.trigger, true);
   });
 
   it('mobile scroll exit does not trigger at 60% depth', () => {
