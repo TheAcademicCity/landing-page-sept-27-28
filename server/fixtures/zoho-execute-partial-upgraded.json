@@ -1,0 +1,7 @@
+{
+  "code": "success",
+  "details": {
+    "output_type": "string",
+    "output": "{\"id\":\"5750000000000123456\",\"code\":\"SUCCESS\",\"partial_upgrade\":true,\"status\":\"success\"}"
+  }
+}

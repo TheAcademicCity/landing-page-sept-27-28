@@ -1,0 +1,307 @@
+// =============================================================================
+// standalone.LandingPageCreateLead — TACS production (2026-12-08)
+// Manual install in Zoho CRM Functions. BACK UP live function before publish.
+//
+// Node POST body: { "params": { ... } } → crmAPIRequest.body.params
+// Partial: First_Name/Last_Name = "Unknown", Form_Type omitted
+// Leads.Mobile is UNIQUE — search/update paths use Mobile only (digits-normalised).
+//
+// Node classifier (details.output JSON):
+//   New lead:     createRecord map with id (or SUCCESS + id)
+//   Partial upg:  SUCCESS + id + partial_upgrade:true
+//   Duplicate:    DUPLICATE_DATA + details.id (landing; conversion_eligible false)
+//   Survey re-enq: DUPLICATE_DATA + re_enquiry_success true|false
+// =============================================================================
+
+string standalone.LandingPageCreateLead(Map crmAPIRequest)
+{
+	info crmAPIRequest;
+	requestMap = crmAPIRequest.toMap();
+	body = requestMap.get("body");
+	params = null;
+	if(body != null)
+	{
+		bodyMap = body.toMap();
+		params = bodyMap.get("params");
+	}
+	if(params == null)
+	{
+		params = requestMap.get("params");
+	}
+	if(params == null)
+	{
+		return {"code":"INVALID_DATA","status":"error","message":"Missing params"};
+	}
+
+	// --- Build leadData from params (same field API names as landing Node payload) ---
+	leadData = Map();
+	try
+	{
+		formTypeRaw = params.get("Form_Type");
+		if(formTypeRaw != null && formTypeRaw.toString() == "Scholarship Inquiry")
+		{
+			leadData.put("Scholarship_Lead","Yes");
+		}
+	}
+	catch (e)
+	{
+		info e;
+	}
+
+	leadData.put("First_Name",ifnull(params.get("First_Name"),""));
+	leadData.put("Last_Name",ifnull(params.get("Last_Name"),""));
+	leadData.put("Parent_Guardian_Name",ifnull(params.get("Parent_Guardian_Name"),""));
+	leadData.put("Email",ifnull(params.get("Email"),""));
+	leadData.put("Country_Code",ifnull(params.get("Country_Code"),""));
+	mobileRaw = ifnull(params.get("Mobile"),"");
+	leadData.put("Mobile",mobileRaw);
+	leadData.put("Preferred_Campus",ifnull(params.get("Preferred_Campus"),"Not Specified"));
+	leadData.put("Class_Looking_For",ifnull(params.get("Class_Looking_For"),""));
+	leadData.put("Child_Age",ifnull(params.get("Child_Age"),""));
+	leadData.put("Visit_Date",ifnull(params.get("Visit_Date"),""));
+	leadData.put("Selected_Reasons",ifnull(params.get("Selected_Reasons"),""));
+	leadData.put("Lead_stage1",ifnull(params.get("Lead_stage1"),"Untouched"));
+	leadData.put("Lead_Sub_Stage",ifnull(params.get("Lead_Sub_Stage"),"New Lead"));
+	leadData.put("Lead_Super_Sub_Stage",ifnull(params.get("Lead_Super_Sub_Stage"),"NA"));
+	leadData.put("Lead_Medium","Form");
+	leadData.put("Lead_Source_Category",ifnull(params.get("Lead_Source_Category"),"Digital Marketing"));
+
+	leadSource = ifnull(params.get("Lead_Source"),"Direct");
+	if(leadSource == "Direct-GAds")
+	{
+		leadSource = "Direct Ads";
+	}
+	leadData.put("Lead_Source",leadSource);
+	leadData.put("Lead_Sub_Source",ifnull(params.get("Lead_Sub_Source"),"NA"));
+	leadData.put("Lead_Super_Sub_Source",ifnull(params.get("Lead_Super_Sub_Source"),"NA"));
+	leadData.put("URL",ifnull(params.get("URL"),"Unknown"));
+	leadData.put("UTM_Source",ifnull(params.get("UTM_Source"),""));
+	leadData.put("UTM_Medium",ifnull(params.get("UTM_Medium"),""));
+	leadData.put("Ad_Group",ifnull(params.get("Ad_Group"),""));
+	leadData.put("UTM_Device",ifnull(params.get("UTM_Device"),""));
+	leadData.put("UTM_Term",ifnull(params.get("UTM_Term"),""));
+	leadData.put("UTM_Content",ifnull(params.get("UTM_Content"),""));
+	leadData.put("UTM_Age_Group",ifnull(params.get("UTM_Age_Group"),""));
+	leadData.put("UTM_Gender_Group",ifnull(params.get("UTM_Gender_Group"),""));
+	leadData.put("House_Hold_Income_Group",ifnull(params.get("House_Hold_Income_Group"),""));
+	leadData.put("Questions",ifnull(params.get("Questions"),""));
+
+	formTypeParam = params.get("Form_Type");
+	formTypeSent = false;
+	if(formTypeParam != null && formTypeParam.toString().trim() != "")
+	{
+		formTypeSent = true;
+		leadData.put("Form_Type",formTypeParam);
+	}
+
+	normalizedMobile = mobileRaw.replaceAll("[^0-9]","");
+	firstNorm = ifnull(params.get("First_Name"),"").trim().toLowerCase();
+	lastNorm = ifnull(params.get("Last_Name"),"").trim().toLowerCase();
+	incompleteRequest = firstNorm == "unknown" && lastNorm == "unknown";
+
+	// --- Search existing lead by unique Mobile only ---
+	existing = null;
+	existingId = null;
+	if(normalizedMobile != "")
+	{
+		criteria = "(Mobile:equals:" + normalizedMobile + ")";
+		searchResults = zoho.crm.searchRecords("Leads",criteria,1,1);
+		if(searchResults != null && !searchResults.isEmpty())
+		{
+			existing = searchResults.get(0);
+			existingId = existing.get("id");
+		}
+	}
+
+	dupResponseTemplate = Map();
+	dupResponseTemplate.put("code","DUPLICATE_DATA");
+	dupDetails = Map();
+	dupDetails.put("api_name","Mobile");
+	if(existingId != null)
+	{
+		dupDetails.put("id",existingId);
+	}
+	dupResponseTemplate.put("details",dupDetails);
+
+	if(existing != null && existingId != null)
+	{
+		existingFirst = ifnull(existing.get("First_Name"),"").trim().toLowerCase();
+		existingLast = ifnull(existing.get("Last_Name"),"").trim().toLowerCase();
+		recordIncomplete = existingFirst == "unknown" && existingLast == "unknown";
+
+		if(recordIncomplete)
+		{
+			if(!incompleteRequest)
+			{
+				// Partial → full: update same CRM id; do not increment Enquired_Count
+				upgradeMap = leadData;
+				upd = zoho.crm.updateRecord("Leads",existingId.toLong(),upgradeMap,{"trigger":{"workflow","blueprint"}});
+				if(upd.get("id") == null)
+				{
+					return {"code":"CRM_ERROR","status":"error","message":"Partial upgrade failed"};
+				}
+				return {"code":"SUCCESS","id":existingId.toString(),"partial_upgrade":true,"status":"success"};
+			}
+			dupResponseTemplate.put("message","duplicate data");
+			dupResponseTemplate.put("status","error");
+			return dupResponseTemplate;
+		}
+
+		// Completed lead
+		if(incompleteRequest && !formTypeSent)
+		{
+			dupResponseTemplate.put("message","duplicate data");
+			dupResponseTemplate.put("status","error");
+			return dupResponseTemplate;
+		}
+
+		// Re-enquiry on completed lead — four-slot history (attribution fields only)
+		existingLead = zoho.crm.getRecordById("Leads",existingId.toLong());
+		enquiryCount = existingLead.get("Enquired_Count");
+		newData = Map();
+		currentTime = zoho.currenttime.toString("yyyy-MM-dd'T'HH:mm:ss'+05:30'");
+		if(enquiryCount == null || enquiryCount == "")
+		{
+			newData.put("Re_Enquired_1_Date_Time",currentTime);
+			newData.put("Re_Enquired_1_Lead_Source_Category",leadData.get("Lead_Source_Category"));
+			newData.put("Re_Enquired_Lead_Source_1",leadData.get("Lead_Source"));
+			newData.put("Re_Enquired_Lead_Sub_Source_1",leadData.get("Lead_Sub_Source"));
+			newData.put("Re_Enquired_Lead_Super_Sub_Source_1",leadData.get("Lead_Super_Sub_Source"));
+			newData.put("Enquired_Count",1);
+		}
+		else if(enquiryCount == 1)
+		{
+			newData.put("Re_Enquired_2_Date_Time",currentTime);
+			newData.put("Re_Enquired_2_Lead_Source_Category",leadData.get("Lead_Source_Category"));
+			newData.put("Re_Enquired_Lead_Source_2",leadData.get("Lead_Source"));
+			newData.put("Re_Enquired_Lead_Sub_Source_2",leadData.get("Lead_Sub_Source"));
+			newData.put("Re_Enquired_2_Lead_Super_Sub_Source",leadData.get("Lead_Super_Sub_Source"));
+			newData.put("Enquired_Count",2);
+		}
+		else if(enquiryCount == 2)
+		{
+			newData.put("Re_Enquired_3_Date_Time",currentTime);
+			newData.put("Re_Enquired_3_Lead_Source_Category",leadData.get("Lead_Source_Category"));
+			newData.put("Re_Enquired_Lead_Source_3",leadData.get("Lead_Source"));
+			newData.put("Re_Enquired_Lead_Sub_Source_3",leadData.get("Lead_Sub_Source"));
+			newData.put("Re_Enquired_3_Lead_Super_Sub_Source",leadData.get("Lead_Super_Sub_Source"));
+			newData.put("Enquired_Count",3);
+		}
+		else if(enquiryCount == 3)
+		{
+			newData.put("Re_Enquired_4_Date_Time",currentTime);
+			newData.put("Re_Enquired_4_Lead_Source_Category",leadData.get("Lead_Source_Category"));
+			newData.put("Re_Enquired_Lead_Source_4",leadData.get("Lead_Source"));
+			newData.put("Re_Enquired_Lead_Sub_Source_4",leadData.get("Lead_Sub_Source"));
+			newData.put("Re_Enquired_4_Lead_Super_Sub_Source",leadData.get("Lead_Super_Sub_Source"));
+			newData.put("Enquired_Count",4);
+		}
+		else
+		{
+			newData.put("Enquired_Count",enquiryCount + 1);
+		}
+		updateResp = zoho.crm.updateRecord("Leads",existingId.toLong(),newData,{"trigger":{"workflow"}});
+		if(updateResp.get("id") != null)
+		{
+			return {"code":"DUPLICATE_DATA","re_enquiry_success":true,"details":{"api_name":"Mobile","id":existingId.toString()},"message":"duplicate data updated","status":"success"};
+		}
+		return {"code":"DUPLICATE_DATA","re_enquiry_success":false,"details":{"api_name":"Mobile","id":existingId.toString()},"message":"duplicate data","status":"error"};
+	}
+
+	// --- No existing lead — create ---
+	info leadData;
+	createResp = zoho.crm.createRecord("Leads",leadData,{"trigger":{"workflow","blueprint"}});
+	if(createResp.containsKey("id"))
+	{
+		info "Lead added successfully with ID: " + createResp;
+		return createResp;
+	}
+
+	if(createResp != null && createResp.toString().contains("code") && createResp.get("code") == "DUPLICATE_DATA")
+	{
+		dupId = null;
+		if(createResp.get("details") != null)
+		{
+			dupId = createResp.get("details").get("id");
+		}
+		if(dupId != null)
+		{
+			fetched = zoho.crm.getRecordById("Leads",dupId.toLong());
+			if(fetched != null)
+			{
+				fFirst = ifnull(fetched.get("First_Name"),"").trim().toLowerCase();
+				fLast = ifnull(fetched.get("Last_Name"),"").trim().toLowerCase();
+				if(fFirst == "unknown" && fLast == "unknown" && !incompleteRequest)
+				{
+					upd = zoho.crm.updateRecord("Leads",dupId.toLong(),leadData,{"trigger":{"workflow","blueprint"}});
+					if(upd.get("id") != null)
+					{
+						return {"code":"SUCCESS","id":dupId.toString(),"partial_upgrade":true,"status":"success"};
+					}
+				}
+				if(fFirst == "unknown" && fLast == "unknown")
+				{
+					return {"code":"DUPLICATE_DATA","details":{"api_name":"Mobile","id":dupId.toString()},"message":"duplicate data","status":"error"};
+				}
+				if(incompleteRequest && !formTypeSent)
+				{
+					return {"code":"DUPLICATE_DATA","details":{"api_name":"Mobile","id":dupId.toString()},"message":"duplicate data","status":"error"};
+				}
+				// Race duplicate on completed lead — same four-slot re-enquiry
+				enquiryCount = fetched.get("Enquired_Count");
+				newData = Map();
+				currentTime = zoho.currenttime.toString("yyyy-MM-dd'T'HH:mm:ss'+05:30'");
+				if(enquiryCount == null || enquiryCount == "")
+				{
+					newData.put("Re_Enquired_1_Date_Time",currentTime);
+					newData.put("Re_Enquired_1_Lead_Source_Category",leadData.get("Lead_Source_Category"));
+					newData.put("Re_Enquired_Lead_Source_1",leadData.get("Lead_Source"));
+					newData.put("Re_Enquired_Lead_Sub_Source_1",leadData.get("Lead_Sub_Source"));
+					newData.put("Re_Enquired_Lead_Super_Sub_Source_1",leadData.get("Lead_Super_Sub_Source"));
+					newData.put("Enquired_Count",1);
+				}
+				else if(enquiryCount == 1)
+				{
+					newData.put("Re_Enquired_2_Date_Time",currentTime);
+					newData.put("Re_Enquired_2_Lead_Source_Category",leadData.get("Lead_Source_Category"));
+					newData.put("Re_Enquired_Lead_Source_2",leadData.get("Lead_Source"));
+					newData.put("Re_Enquired_Lead_Sub_Source_2",leadData.get("Lead_Sub_Source"));
+					newData.put("Re_Enquired_2_Lead_Super_Sub_Source",leadData.get("Lead_Super_Sub_Source"));
+					newData.put("Enquired_Count",2);
+				}
+				else if(enquiryCount == 2)
+				{
+					newData.put("Re_Enquired_3_Date_Time",currentTime);
+					newData.put("Re_Enquired_3_Lead_Source_Category",leadData.get("Lead_Source_Category"));
+					newData.put("Re_Enquired_Lead_Source_3",leadData.get("Lead_Source"));
+					newData.put("Re_Enquired_Lead_Sub_Source_3",leadData.get("Lead_Sub_Source"));
+					newData.put("Re_Enquired_3_Lead_Super_Sub_Source",leadData.get("Lead_Super_Sub_Source"));
+					newData.put("Enquired_Count",3);
+				}
+				else if(enquiryCount == 3)
+				{
+					newData.put("Re_Enquired_4_Date_Time",currentTime);
+					newData.put("Re_Enquired_4_Lead_Source_Category",leadData.get("Lead_Source_Category"));
+					newData.put("Re_Enquired_Lead_Source_4",leadData.get("Lead_Source"));
+					newData.put("Re_Enquired_Lead_Sub_Source_4",leadData.get("Lead_Sub_Source"));
+					newData.put("Re_Enquired_4_Lead_Super_Sub_Source",leadData.get("Lead_Super_Sub_Source"));
+					newData.put("Enquired_Count",4);
+				}
+				else
+				{
+					newData.put("Enquired_Count",enquiryCount + 1);
+				}
+				updateResp = zoho.crm.updateRecord("Leads",dupId.toLong(),newData,{"trigger":{"workflow"}});
+				if(updateResp.get("id") != null)
+				{
+					return {"code":"DUPLICATE_DATA","re_enquiry_success":true,"details":{"api_name":"Mobile","id":dupId.toString()},"message":"duplicate data updated","status":"success"};
+				}
+				return {"code":"DUPLICATE_DATA","re_enquiry_success":false,"details":{"api_name":"Mobile","id":dupId.toString()},"message":"duplicate data","status":"error"};
+			}
+		}
+		return createResp;
+	}
+
+	info "Error adding lead: " + createResp;
+	return createResp;
+}

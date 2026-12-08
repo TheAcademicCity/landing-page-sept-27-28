@@ -420,6 +420,19 @@
   width: 100%;
 }
 
+.enquiry-partial-disclosure {
+  margin: 0.5rem 0 0;
+  font-size: 0.68rem;
+  line-height: 1.5;
+  color: #5a6a72;
+}
+
+@media (min-width: 640px) {
+  .enquiry-partial-disclosure {
+    font-size: 0.75rem;
+  }
+}
+
 .enquiry-form-fineprint {
   margin: 0.75rem 0 0;
   font-size: 0.7rem;

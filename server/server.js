@@ -23,6 +23,18 @@ const {
     SURVEY_OUTCOMES,
     buildSurveySuccessMessage,
 } = require('./surveyZohoOutcome');
+const {
+    validatePartialEnquiryBody,
+    buildPartialLeadBody,
+    classifyPartialZohoResponse,
+} = require('./partialEnquiry');
+const { buildZohoLeadPayload } = require('./zohoLeadPayload');
+const { buildLeadMobileCacheKey } = require('./partialLeadIdentity');
+const { getOrCreateConversionEventId } = require('./leadConversionIdempotency');
+
+const PARTIAL_ENQUIRY_ZOHO_ENABLED =
+    (process.env.PARTIAL_ENQUIRY_ZOHO_ENABLED || 'false').toLowerCase() ===
+    'true';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -104,75 +116,6 @@ app.use((req, res, next) => {
     console.log(`${new Date().toISOString()} - ${req.method} ${req.path}`);
     next();
 });
-
-function buildZohoLeadPayload(body, req) {
-    const {
-        studentFirstName,
-        studentLastName,
-        parentGuardianName,
-        parentName,
-        email,
-        phone,
-        preferredCampus,
-        classLookingFor,
-        questions,
-        childAge,
-        visitDate,
-        selectedReasons,
-        formType,
-        utm_source,
-        utm_medium,
-        utm_campaign,
-        adgroup,
-        utm_term,
-        utm_content,
-        utm_device,
-        A,
-        G,
-        HI,
-        currentURL,
-        countryCode,
-    } = body;
-
-    return {
-        params: {
-            First_Name: studentFirstName || '',
-            Last_Name: studentLastName || '',
-            Parent_Guardian_Name: parentGuardianName || parentName || '',
-            Email: email || '',
-            Country_Code: countryCode || '',
-            Mobile: phone || '',
-            Preferred_Campus: preferredCampus || 'Not Specified',
-            Class_Looking_For: classLookingFor || '',
-            Child_Age: childAge || '',
-            Visit_Date: visitDate || '',
-            Selected_Reasons: selectedReasons
-                ? Array.isArray(selectedReasons)
-                    ? selectedReasons.join(', ')
-                    : selectedReasons
-                : '',
-            Lead_stage1: 'Untouched',
-            Lead_Sub_Stage: 'New Lead',
-            Lead_Super_Sub_Stage: 'NA',
-            Lead_Source_Category: 'Digital Marketing',
-            Lead_Source: utm_source || 'Direct',
-            Lead_Sub_Source: utm_medium || 'NA',
-            Lead_Super_Sub_Source: utm_campaign || 'NA',
-            URL: currentURL || req.headers.referer || 'Unknown',
-            UTM_Source: utm_source || '',
-            UTM_Medium: utm_medium || '',
-            Ad_Group: adgroup || '',
-            UTM_Device: utm_device || '',
-            UTM_Term: utm_term || '',
-            UTM_Content: utm_content || '',
-            UTM_Age_Group: A || '',
-            UTM_Gender_Group: G || '',
-            House_Hold_Income_Group: HI || '',
-            Questions: questions || '',
-            Form_Type: formType || 'General Inquiry',
-        },
-    };
-}
 
 async function submitLeadToZoho(body, req) {
     const leadData = buildZohoLeadPayload(body, req);
@@ -401,6 +344,49 @@ app.post('/api/survey', async (req, res) => {
     }
 });
 
+/** Partial mobile capture — no conversion signals */
+app.post('/api/enquiry-partial', async (req, res) => {
+    const validation = validatePartialEnquiryBody(req.body);
+    if (!validation.ok) {
+        res.status(400).json({
+            success: false,
+            partial: true,
+            message: validation.errors[0],
+            crm_outcome: 'validation_error',
+            conversion_eligible: false,
+        });
+        return;
+    }
+
+    if (!PARTIAL_ENQUIRY_ZOHO_ENABLED) {
+        res.status(503).json({
+            success: false,
+            partial: true,
+            message: 'partial_enquiry_disabled',
+            crm_outcome: 'disabled',
+            conversion_eligible: false,
+        });
+        return;
+    }
+
+    const leadBody = buildPartialLeadBody(req.body, req, validation.phone);
+
+    try {
+        const zohoExecuteBody = await submitLeadToZoho(leadBody, req);
+        const result = classifyPartialZohoResponse(zohoExecuteBody);
+        res.status(200).json({
+            success: result.success,
+            partial: true,
+            message: result.message,
+            crm_outcome: result.crm_outcome,
+            conversion_eligible: false,
+            leadId: result.leadId,
+        });
+    } catch (error) {
+        handleZohoError(error, res, 'enquiry');
+    }
+});
+
 /** Landing Page 1 — enquiry modal + inline form */
 app.post('/api/enquiry', async (req, res) => {
     const {
@@ -463,9 +449,14 @@ app.post('/api/enquiry', async (req, res) => {
             return;
         }
 
-        const conversion_event_id = outcome.conversion_eligible
-            ? createConversionEventId()
-            : undefined;
+        let conversion_event_id;
+        let conversionReplay = false;
+        if (outcome.conversion_eligible) {
+            const cacheKey = buildLeadMobileCacheKey(dialForCrm, mobileForCrm);
+            const idem = getOrCreateConversionEventId(cacheKey, createConversionEventId);
+            conversion_event_id = idem.eventId;
+            conversionReplay = idem.replay;
+        }
         const conversionTimestampMs = Date.now();
 
         const responsePayload = {
@@ -480,7 +471,7 @@ app.post('/api/enquiry', async (req, res) => {
 
         res.status(200).json(responsePayload);
 
-        if (outcome.conversion_eligible && conversion_event_id) {
+        if (outcome.conversion_eligible && conversion_event_id && !conversionReplay) {
             scheduleOpenAiLeadCreatedCapi(req, {
                 eventId: conversion_event_id,
                 timestampMs: conversionTimestampMs,
@@ -512,6 +503,9 @@ app.listen(PORT, () => {
         : `${PUBLIC_SITE_URL}/`;
     console.log(`Server listening on http://localhost:${PORT}`);
     console.log(`Enquiry API: http://localhost:${PORT}/api/enquiry`);
+    console.log(
+        `Partial enquiry API: http://localhost:${PORT}/api/enquiry-partial (ZOHO ${PARTIAL_ENQUIRY_ZOHO_ENABLED ? 'enabled' : 'disabled'})`,
+    );
     console.log(`Survey API: http://localhost:${PORT}/api/survey`);
     console.log(`Configured public site: ${PUBLIC_SITE_URL}`);
     if (landingPaths.length) {
