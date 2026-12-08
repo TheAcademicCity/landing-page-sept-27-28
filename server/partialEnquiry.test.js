@@ -1,5 +1,7 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const {
     validatePartialEnquiryBody,
     buildPartialLeadBody,
@@ -111,5 +113,24 @@ describe('validatePartialEnquiryBody invalid phone', () => {
             disclosure_version: '20261207',
         });
         assert.equal(r.ok, false);
+    });
+});
+
+describe('partial-enquiry.js client gate', () => {
+    const partialEnquirySrc = fs.readFileSync(
+        path.join(__dirname, '../js/partial-enquiry.js'),
+        'utf8',
+    );
+
+    it('binds capture only when .enquiry-partial-disclosure with matching version is in the form', () => {
+        assert.match(partialEnquirySrc, /function hasPartialDisclosure/);
+        assert.match(
+            partialEnquirySrc,
+            /if \(!hasPartialDisclosure\(form\)\) return;/,
+        );
+        assert.match(
+            partialEnquirySrc,
+            /enquiry-partial-disclosure\[data-partial-disclosure-version="/,
+        );
     });
 });
