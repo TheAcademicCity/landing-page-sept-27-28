@@ -25,6 +25,14 @@ describe('classifyZohoLandingPageLeadOutcome', () => {
         assert.equal(result.leadId, '5750000000000123456');
     });
 
+    it('classifies partial-to-full upgrade as created and conversion eligible', () => {
+        const body = loadFixture('zoho-execute-partial-upgraded.json');
+        const result = classifyZohoLandingPageLeadOutcome(body);
+        assert.equal(result.crm_outcome, CRM_OUTCOMES.CREATED);
+        assert.equal(result.conversion_eligible, true);
+        assert.equal(result.leadId, '5750000000000123456');
+    });
+
     it('classifies sanitized production duplicate fixture as duplicate', () => {
         const body = loadFixture('zoho-execute-duplicate.json');
         const result = classifyZohoLandingPageLeadOutcome(body);

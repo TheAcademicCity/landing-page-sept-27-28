@@ -45,6 +45,18 @@ function classifyDelugeMap(inner) {
     }
 
     const code = inner.code != null ? String(inner.code) : '';
+    const partialUpgraded =
+        inner.partial_upgrade === true ||
+        inner.partial_upgraded === true ||
+        code === 'PARTIAL_UPGRADED';
+    if (partialUpgraded && inner.id != null && String(inner.id).trim() !== '') {
+        return {
+            crm_outcome: CRM_OUTCOMES.CREATED,
+            leadId: String(inner.id).trim(),
+            partialUpgrade: true,
+        };
+    }
+
     if (code === 'DUPLICATE_DATA') {
         const existingId =
             inner.details && inner.details.id != null
@@ -117,6 +129,7 @@ function classifyZohoLandingPageLeadOutcome(zohoExecuteBody) {
         conversion_eligible,
         leadId: classified.leadId,
         errorCode: classified.errorCode,
+        partialUpgrade: classified.partialUpgrade === true,
     };
 }
 

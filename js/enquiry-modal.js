@@ -346,6 +346,21 @@
     return dial + national;
   }
 
+  function validateMobileOnly(form) {
+    var national = getNationalPhoneDigits(form);
+    if (!national) {
+      return 'Please enter your mobile number.';
+    }
+    var dial = getDialCode(form);
+    if (dial === '+91' && national.length !== 10) {
+      return 'Please enter a valid 10-digit Indian mobile number.';
+    }
+    if (national.length < 6 || national.length > 14) {
+      return 'Please enter a valid mobile number.';
+    }
+    return '';
+  }
+
   function validateEnquiryForm(form) {
     var fname = form.fname && form.fname.value ? form.fname.value.trim() : '';
     var lname = form.lname && form.lname.value ? form.lname.value.trim() : '';
@@ -575,5 +590,11 @@
     isOpen: function () {
       return !!(enquiryModal && enquiryModal.classList.contains('is-open'));
     },
+  };
+
+  window.TacsEnquiryForm = {
+    validateMobileOnly: validateMobileOnly,
+    formatMobileForCrm: formatMobileForCrm,
+    getDialCode: getDialCode,
   };
 })();
