@@ -110,7 +110,78 @@
   grid-template-columns: 1fr 1px 1fr;
   align-items: center;
   gap: 14px;
-  margin: 14px 0;
+  margin: 14px 0 10px;
+}
+.eb-pass__scholarship {
+  margin: 2px 0 10px;
+  padding: 12px 0 2px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+.eb-perk--scholarship {
+  align-items: flex-start;
+}
+.eb-perk--scholarship > div {
+  display: block;
+  min-width: 0;
+}
+.eb-perk__scholarship-head {
+  margin: 0;
+  line-height: 1.15;
+}
+.eb-perk--scholarship .eb-perk__lead {
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.78);
+  vertical-align: baseline;
+}
+.eb-perk--scholarship b {
+  display: inline;
+  white-space: normal;
+  font-size: clamp(18px, 2vw, 24px);
+  line-height: 1.1;
+}
+.eb-perk--scholarship .eb-perk__detail {
+  display: block;
+  margin-top: 4px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.82);
+}
+.eb-coupon__scholarship {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(196, 136, 14, 0.35);
+}
+.eb-perk--coupon {
+  gap: 10px;
+}
+.eb-perk--coupon .eb-perk__ico {
+  width: 36px;
+  height: 36px;
+  background: rgba(246, 171, 22, 0.2);
+  border-color: rgba(196, 136, 14, 0.45);
+  color: #c4880e;
+}
+.eb-perk--coupon .eb-perk__ico svg {
+  width: 18px;
+  height: 18px;
+}
+.eb-perk--coupon .eb-perk__lead {
+  font-size: 10px;
+  font-weight: 600;
+  color: #5a6b68;
+}
+.eb-perk--coupon b {
+  display: inline;
+  font-size: clamp(16px, 4.2vw, 20px);
+  line-height: 1.15;
+  color: #c4880e;
+}
+.eb-perk--coupon .eb-perk__detail {
+  color: #3d4f4c;
+  font-size: 10.5px;
+  line-height: 1.4;
 }
 .eb-pass__sep {
   align-self: stretch;
@@ -187,25 +258,44 @@
 }
 .eb-pass__date {
   display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
   align-items: center;
-  gap: 9px;
+  justify-content: center;
+  gap: 6px;
   margin: 0;
+  text-align: center;
   font-size: 12.5px;
   line-height: 1.3;
   color: rgba(255, 255, 255, 0.85);
 }
 .eb-pass__date svg {
   flex: 0 0 auto;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   color: #f6ab16;
 }
-.eb-pass__date strong {
+.eb-pass__date-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-width: 20rem;
+}
+.eb-pass__date-lead {
+  font-size: 11.5px;
+  line-height: 1.35;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.82);
+}
+.eb-pass__date-deadline,
+.eb-pass__date strong[data-eb-date="long"] {
   display: block;
   font:
-    800 14px/1.2 Montserrat,
+    800 clamp(17px, 2.5vw, 22px) / 1.15 Montserrat,
     sans-serif;
   color: #fff;
+  letter-spacing: -0.01em;
 }
 .eb-pass__cta {
   flex: 0 0 auto;
@@ -261,7 +351,24 @@
   }
   .eb-pass--mob .eb-pass__perks {
     gap: 12px;
-    margin: 12px 0;
+    margin: 12px 0 8px;
+  }
+  .eb-pass--mob .eb-pass__scholarship {
+    margin-bottom: 8px;
+    padding-top: 10px;
+  }
+  .eb-pass--mob .eb-perk--scholarship .eb-perk__lead {
+    font-size: 10.5px;
+  }
+  .eb-pass--mob .eb-perk--scholarship b {
+    font-size: clamp(17px, 5.2vw, 21px);
+  }
+  .eb-pass--mob .eb-perk--scholarship .eb-perk__detail {
+    font-size: 11px;
+    line-height: 1.38;
+  }
+  .eb-pass--mob .eb-perk--scholarship .eb-perk__ico {
+    display: none;
   }
   .eb-pass--mob .eb-perk {
     gap: 8px;
@@ -288,11 +395,12 @@
   .eb-pass--mob .eb-pass__foot::after {
     right: -9px;
   }
-  .eb-pass--mob .eb-pass__date {
-    font-size: 11.5px;
+  .eb-pass--mob .eb-pass__date-lead {
+    font-size: 11px;
+    max-width: none;
   }
-  .eb-pass--mob .eb-pass__date strong {
-    font-size: 13px;
+  .eb-pass--mob .eb-pass__date-deadline {
+    font-size: clamp(18px, 5.5vw, 22px);
   }
   .eb-pass--mob .eb-pass__cta {
     justify-content: center;
