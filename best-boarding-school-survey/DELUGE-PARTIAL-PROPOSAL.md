@@ -140,7 +140,7 @@ return {"code":"SUCCESS","id":newLead.get("id"),"status":"success"};
 
 ## Client / legal
 
-- 800 ms debounce; disclosure `20261207`; no checkbox.
+- 800 ms debounce; visible submit fineprint `data-partial-disclosure-version="20261208"`; `consent_basis: submit_fineprint_contact`; no checkbox.
 - Legal review still required before `PARTIAL_ENQUIRY_ZOHO_ENABLED=true`.
 
 ## Production activation

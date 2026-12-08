@@ -4,8 +4,8 @@
   var SURVEY_PATH = '/best-boarding-school-survey/';
   var DEBOUNCE_MS = 800;
   var SESSION_KEY = 'tacs_partial_lead_phones';
-  var DISCLOSURE_VERSION = '20261207';
-  var CONSENT_BASIS = 'mobile_field_disclosure';
+  var DISCLOSURE_VERSION = '20261208';
+  var CONSENT_BASIS = 'submit_fineprint_contact';
 
   function isExcludedPage() {
     var path = window.location.pathname || '';
@@ -63,10 +63,16 @@
     return Object.prototype.hasOwnProperty.call(readSentPhones(), phoneE164);
   }
 
-  /** Partial capture requires on-form disclosure (not submit fineprint). */
+  /** Partial capture requires visible submit fineprint with matching version id. */
+  function hasStartedFullEnquiryNames(form) {
+    var first = form.fname && form.fname.value ? String(form.fname.value).trim() : '';
+    var last = form.lname && form.lname.value ? String(form.lname.value).trim() : '';
+    return !!(first || last);
+  }
+
   function hasPartialDisclosure(form) {
     var el = form.querySelector(
-      '.enquiry-partial-disclosure[data-partial-disclosure-version="' +
+      '.enquiry-form-fineprint[data-partial-disclosure-version="' +
         DISCLOSURE_VERSION +
         '"]',
     );
@@ -126,7 +132,9 @@
 
     function tryPartialCapture() {
       debounceTimer = null;
+      if (window.__tacs_full_enquiry_in_flight) return;
       if (!mobileFieldEngaged) return;
+      if (hasStartedFullEnquiryNames(form)) return;
       if (window.TacsEnquiryForm.validateMobileOnly(form)) return;
 
       var phoneE164 = window.TacsEnquiryForm.formatMobileForCrm(form);

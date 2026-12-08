@@ -10,8 +10,8 @@ const { validateLandingPagePhone } = require('./enquiryPhoneValidation');
 const { INCOMPLETE_PLACEHOLDER_NAME } = require('./partialLeadIdentity');
 
 const PARTIAL_PLACEHOLDER_NAME = INCOMPLETE_PLACEHOLDER_NAME;
-const PARTIAL_CONSENT_BASIS = 'mobile_field_disclosure';
-const PARTIAL_DISCLOSURE_VERSION = '20261207';
+const PARTIAL_CONSENT_BASIS = 'submit_fineprint_contact';
+const PARTIAL_DISCLOSURE_VERSION = '20261208';
 
 function validatePartialEnquiryBody(body) {
     const errors = [];
@@ -29,7 +29,7 @@ function validatePartialEnquiryBody(body) {
         disclosureVersion !== PARTIAL_DISCLOSURE_VERSION
     ) {
         errors.push(
-            'Partial enquiry requires mobile-field disclosure consent basis.',
+            'Partial enquiry requires submit fineprint consent basis.',
         );
     }
     const phoneResult = validateLandingPagePhone(body.mobile, body.country_code);

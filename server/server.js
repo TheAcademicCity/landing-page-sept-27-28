@@ -31,6 +31,11 @@ const {
 const { buildZohoLeadPayload } = require('./zohoLeadPayload');
 const { buildLeadMobileCacheKey } = require('./partialLeadIdentity');
 const { getOrCreateConversionEventId } = require('./leadConversionIdempotency');
+const {
+    markRecentFullEnquiry,
+    shouldSkipPartialAfterRecentFull,
+    isFullEnquiryWithRealNames,
+} = require('./recentFullEnquiryGuard');
 
 const PARTIAL_ENQUIRY_ZOHO_ENABLED =
     (process.env.PARTIAL_ENQUIRY_ZOHO_ENABLED || 'false').toLowerCase() ===
@@ -369,6 +374,22 @@ app.post('/api/enquiry-partial', async (req, res) => {
         return;
     }
 
+    if (
+        shouldSkipPartialAfterRecentFull(
+            validation.phone.dial,
+            validation.phone.national,
+        )
+    ) {
+        res.status(200).json({
+            success: true,
+            partial: true,
+            message: 'Partial enquiry skipped after recent full submission.',
+            crm_outcome: 'skipped_after_full',
+            conversion_eligible: false,
+        });
+        return;
+    }
+
     const leadBody = buildPartialLeadBody(req.body, req, validation.phone);
 
     try {
@@ -467,6 +488,13 @@ app.post('/api/enquiry', async (req, res) => {
         };
         if (conversion_event_id) {
             responsePayload.conversion_event_id = conversion_event_id;
+        }
+
+        if (
+            responsePayload.success &&
+            isFullEnquiryWithRealNames(fname, lname)
+        ) {
+            markRecentFullEnquiry(dialForCrm, mobileForCrm);
         }
 
         res.status(200).json(responsePayload);

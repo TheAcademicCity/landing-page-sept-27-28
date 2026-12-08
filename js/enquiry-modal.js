@@ -464,6 +464,7 @@
         submitBtn.disabled = true;
         submitBtn.textContent = 'Submitting...';
       }
+      window.__tacs_full_enquiry_in_flight = true;
 
       var surveyReport = isSurveyReportPage();
       if (surveyReport) {
@@ -540,6 +541,7 @@
           }
         })
         .finally(function () {
+          window.__tacs_full_enquiry_in_flight = false;
           if (submitBtn) {
             submitBtn.disabled = false;
             submitBtn.textContent = options.getDefaultLabel

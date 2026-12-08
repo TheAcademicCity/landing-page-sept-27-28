@@ -7,13 +7,15 @@ const {
     buildPartialLeadBody,
     classifyPartialZohoResponse,
     PARTIAL_PLACEHOLDER_NAME,
+    PARTIAL_CONSENT_BASIS,
+    PARTIAL_DISCLOSURE_VERSION,
 } = require('./partialEnquiry');
 const { CRM_OUTCOMES, classifyZohoLandingPageLeadOutcome } =
     require('./zohoLeadOutcome');
 const { buildZohoLeadPayload } = require('./zohoLeadPayload');
 
 describe('validatePartialEnquiryBody', () => {
-    it('requires mobile-field disclosure consent basis', () => {
+    it('requires submit fineprint consent basis', () => {
         const r = validatePartialEnquiryBody({
             mobile: '9876543210',
             country_code: '+91',
@@ -25,10 +27,20 @@ describe('validatePartialEnquiryBody', () => {
         const r = validatePartialEnquiryBody({
             mobile: '9876543210',
             country_code: '+91',
+            consent_basis: PARTIAL_CONSENT_BASIS,
+            disclosure_version: PARTIAL_DISCLOSURE_VERSION,
+        });
+        assert.equal(r.ok, true);
+    });
+
+    it('rejects legacy mobile_field_disclosure basis', () => {
+        const r = validatePartialEnquiryBody({
+            mobile: '9876543210',
+            country_code: '+91',
             consent_basis: 'mobile_field_disclosure',
             disclosure_version: '20261207',
         });
-        assert.equal(r.ok, true);
+        assert.equal(r.ok, false);
     });
 });
 
@@ -43,8 +55,8 @@ describe('buildPartialLeadBody', () => {
         const body = buildPartialLeadBody(
             {
                 page_url: 'https://example.com/x',
-                consent_basis: 'mobile_field_disclosure',
-                disclosure_version: '20261207',
+                consent_basis: PARTIAL_CONSENT_BASIS,
+                disclosure_version: PARTIAL_DISCLOSURE_VERSION,
             },
             { headers: {} },
             phone,
@@ -109,8 +121,8 @@ describe('validatePartialEnquiryBody invalid phone', () => {
         const r = validatePartialEnquiryBody({
             mobile: '123',
             country_code: '+91',
-            consent_basis: 'mobile_field_disclosure',
-            disclosure_version: '20261207',
+            consent_basis: PARTIAL_CONSENT_BASIS,
+            disclosure_version: PARTIAL_DISCLOSURE_VERSION,
         });
         assert.equal(r.ok, false);
     });
@@ -122,7 +134,7 @@ describe('partial-enquiry.js client gate', () => {
         'utf8',
     );
 
-    it('binds capture only when .enquiry-partial-disclosure with matching version is in the form', () => {
+    it('binds capture only when versioned visible submit fineprint is in the form', () => {
         assert.match(partialEnquirySrc, /function hasPartialDisclosure/);
         assert.match(
             partialEnquirySrc,
@@ -130,8 +142,10 @@ describe('partial-enquiry.js client gate', () => {
         );
         assert.match(
             partialEnquirySrc,
-            /enquiry-partial-disclosure\[data-partial-disclosure-version="/,
+            /enquiry-form-fineprint\[data-partial-disclosure-version="/,
         );
+        assert.match(partialEnquirySrc, /submit_fineprint_contact/);
+        assert.match(partialEnquirySrc, /DISCLOSURE_VERSION = '20261208'/);
     });
 
     it('does not push GTM/dataLayer or conversion events', () => {
@@ -141,7 +155,7 @@ describe('partial-enquiry.js client gate', () => {
     });
 });
 
-describe('landing pages partial disclosure markup', () => {
+describe('landing pages submit fineprint partial gate', () => {
     const landingHtmlPaths = [
         '../index.html',
         '../best-boarding-school-india-v1/index.html',
@@ -149,10 +163,15 @@ describe('landing pages partial disclosure markup', () => {
         '../best-boarding-school-india-fb/index.html',
         '../best-boarding-school-sship/index.html',
     ];
+    const fineprintRe =
+        /enquiry-form-fineprint[^>]+data-partial-disclosure-version="20261208"/g;
 
     for (const rel of landingHtmlPaths) {
-        it(`${rel} has no on-page partial capture disclosure`, () => {
+        it(`${rel} has versioned fineprint on hero and popup forms`, () => {
             const html = fs.readFileSync(path.join(__dirname, rel), 'utf8');
+            const matches = html.match(fineprintRe);
+            assert.ok(matches, 'expected versioned fineprint');
+            assert.equal(matches.length, 2, 'hero + modal forms');
             assert.doesNotMatch(html, /enquiry-partial-disclosure/);
         });
     }
