@@ -133,4 +133,27 @@ describe('partial-enquiry.js client gate', () => {
             /enquiry-partial-disclosure\[data-partial-disclosure-version="/,
         );
     });
+
+    it('does not push GTM/dataLayer or conversion events', () => {
+        assert.doesNotMatch(partialEnquirySrc, /dataLayer/);
+        assert.doesNotMatch(partialEnquirySrc, /gtag/);
+        assert.match(partialEnquirySrc, /DEBOUNCE_MS = 800/);
+    });
+});
+
+describe('landing pages partial disclosure markup', () => {
+    const landingHtmlPaths = [
+        '../index.html',
+        '../best-boarding-school-india-v1/index.html',
+        '../best-boarding-school-india-v1-fb/index.html',
+        '../best-boarding-school-india-fb/index.html',
+        '../best-boarding-school-sship/index.html',
+    ];
+
+    for (const rel of landingHtmlPaths) {
+        it(`${rel} has no on-page partial capture disclosure`, () => {
+            const html = fs.readFileSync(path.join(__dirname, rel), 'utf8');
+            assert.doesNotMatch(html, /enquiry-partial-disclosure/);
+        });
+    }
 });
