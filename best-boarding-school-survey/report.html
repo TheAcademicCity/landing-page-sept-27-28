@@ -12,9 +12,11 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
 })(window,document,'script','dataLayer','GTM-579PCB3X');</script>
 <!-- End Google Tag Manager -->
+<!-- Zoho PageSense (TACS project — loaded via GTM-579PCB3X — Zoho - PageSense_Snippet; no inline pagesenseCode) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=AW-10985996264"></script>
 <script>gtag('js', new Date()); gtag('config', 'AW-10985996264');</script>
 <link rel="dns-prefetch" href="https://cdn-in.pagesense.io">
+<script src="../js/survey-pagesense-funnel.js?v=20261209pagesense"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Your Boarding Readiness Report</title>
@@ -953,6 +955,12 @@ if (!storedReport) {
   hide("section.final");
   hide("#contact");
 } else {
+if (window.TacsSurveyPageSenseFunnel) {
+  window.TacsSurveyPageSenseFunnel.pushFunnel(
+    window.TacsSurveyPageSenseFunnel.step.REPORT_VIEWED,
+    { oncePerSession: true }
+  );
+}
 let R = storedReport;
 const kid = R.gd === "son" ? "your son" : R.gd === "daughter" ? "your daughter" : "your child";
 const Kid = kid.replace(/^y/, "Y");
