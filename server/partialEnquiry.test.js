@@ -13,6 +13,7 @@ const {
 const { CRM_OUTCOMES, classifyZohoLandingPageLeadOutcome } =
     require('./zohoLeadOutcome');
 const { buildZohoLeadPayload } = require('./zohoLeadPayload');
+const { parseUtmAttribution } = require('./utmAttribution');
 
 describe('validatePartialEnquiryBody', () => {
     it('requires submit fineprint consent basis', () => {
@@ -152,6 +153,42 @@ describe('partial-enquiry.js client gate', () => {
         assert.doesNotMatch(partialEnquirySrc, /dataLayer/);
         assert.doesNotMatch(partialEnquirySrc, /gtag/);
         assert.match(partialEnquirySrc, /DEBOUNCE_MS = 800/);
+    });
+
+    it('passes URLSearchParams to TacsUtmAttribution.parse (not raw query string)', () => {
+        assert.match(
+            partialEnquirySrc,
+            /TacsUtmAttribution\.parse\(\s*new URLSearchParams\(window\.location\.search\)/,
+        );
+        assert.doesNotMatch(
+            partialEnquirySrc,
+            /TacsUtmAttribution\.parse\(window\.location\.search\)/,
+        );
+    });
+});
+
+describe('partial-enquiry UTM payload (searchParams.get regression)', () => {
+    it('throws TypeError when parseUtmAttribution receives a query string', () => {
+        assert.throws(
+            () => parseUtmAttribution('?utm_source=google'),
+            TypeError,
+        );
+    });
+
+    it('parses UTMs when given URLSearchParams', () => {
+        const utm = parseUtmAttribution(
+            new URLSearchParams(
+                'utm_source=google&utm_medium=cpc&utm_campaign=test',
+            ),
+        );
+        assert.equal(utm.utm_source, 'google');
+        assert.equal(utm.utm_medium, 'cpc');
+        assert.equal(utm.utm_campaign, 'test');
+    });
+
+    it('defaults direct traffic when URLSearchParams is empty', () => {
+        const utm = parseUtmAttribution(new URLSearchParams(''));
+        assert.equal(utm.utm_source, 'Direct-GAds');
     });
 });
 

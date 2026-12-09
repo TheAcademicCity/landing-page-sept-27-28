@@ -33,7 +33,9 @@
 
   function getUtmParams() {
     if (window.TacsUtmAttribution && window.TacsUtmAttribution.parse) {
-      return window.TacsUtmAttribution.parse(window.location.search);
+      return window.TacsUtmAttribution.parse(
+        new URLSearchParams(window.location.search),
+      );
     }
     return {};
   }
