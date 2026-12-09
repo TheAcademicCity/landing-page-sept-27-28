@@ -130,7 +130,11 @@ describe('partial production safety — client coordination hooks', () => {
         assert.match(enquirySrc, /__tacs_full_enquiry_in_flight/);
     });
 
-    it('partial script skips when student names are already entered', () => {
-        assert.match(partialSrc, /hasStartedFullEnquiryNames/);
+    it('partial script does not skip capture solely because name fields are filled', () => {
+        assert.doesNotMatch(partialSrc, /hasStartedFullEnquiryNames/);
+        assert.doesNotMatch(
+            partialSrc,
+            /fname[\s\S]{0,120}return;\s*\n\s*if \(window\.TacsEnquiryForm\.validateMobileOnly/,
+        );
     });
 });

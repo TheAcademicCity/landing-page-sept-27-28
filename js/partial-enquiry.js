@@ -66,12 +66,6 @@
   }
 
   /** Partial capture requires visible submit fineprint with matching version id. */
-  function hasStartedFullEnquiryNames(form) {
-    var first = form.fname && form.fname.value ? String(form.fname.value).trim() : '';
-    var last = form.lname && form.lname.value ? String(form.lname.value).trim() : '';
-    return !!(first || last);
-  }
-
   function hasPartialDisclosure(form) {
     var el = form.querySelector(
       '.enquiry-form-fineprint[data-partial-disclosure-version="' +
@@ -136,7 +130,6 @@
       debounceTimer = null;
       if (window.__tacs_full_enquiry_in_flight) return;
       if (!mobileFieldEngaged) return;
-      if (hasStartedFullEnquiryNames(form)) return;
       if (window.TacsEnquiryForm.validateMobileOnly(form)) return;
 
       var phoneE164 = window.TacsEnquiryForm.formatMobileForCrm(form);

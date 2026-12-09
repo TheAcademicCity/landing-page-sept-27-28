@@ -1,4 +1,4 @@
-const { describe, it } = require('node:test');
+const { describe, it, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -163,6 +163,83 @@ describe('partial-enquiry.js client gate', () => {
         assert.doesNotMatch(
             partialEnquirySrc,
             /TacsUtmAttribution\.parse\(window\.location\.search\)/,
+        );
+    });
+
+    it('attempts partial capture when mobile is valid regardless of other field values', () => {
+        assert.doesNotMatch(partialEnquirySrc, /hasStartedFullEnquiryNames/);
+        assert.match(partialEnquirySrc, /validateMobileOnly\(form\)/);
+        assert.doesNotMatch(
+            partialEnquirySrc,
+            /buildPartialPayload[\s\S]*fname/,
+        );
+        assert.doesNotMatch(
+            partialEnquirySrc,
+            /buildPartialPayload[\s\S]*lname/,
+        );
+    });
+
+    it('binds hero and popup enquiry forms on all landing variants', () => {
+        assert.match(
+            partialEnquirySrc,
+            /#enquire-now-form, #enquiry-form/,
+        );
+        assert.match(partialEnquirySrc, /mobileFieldEngaged/);
+        assert.match(partialEnquirySrc, /hasPhoneBeenSent/);
+    });
+
+    it('defers capture during full submission only via __tacs_full_enquiry_in_flight', () => {
+        assert.match(
+            partialEnquirySrc,
+            /if \(window\.__tacs_full_enquiry_in_flight\) return;/,
+        );
+    });
+});
+
+describe('partial capture field-order scenarios (client contract)', () => {
+    const partialEnquirySrc = fs.readFileSync(
+        path.join(__dirname, '../js/partial-enquiry.js'),
+        'utf8',
+    );
+
+    const scenarios = [
+        'mobile entered alone',
+        'first name entered before mobile',
+        'first and last name entered before mobile',
+        'class selected before mobile',
+        'mobile entered before name fields',
+        'popup form with names entered',
+    ];
+
+    for (const label of scenarios) {
+        it(`supports: ${label} — gated only by mobile validation and debounce`, () => {
+            assert.doesNotMatch(partialEnquirySrc, /hasStartedFullEnquiryNames/);
+            assert.match(partialEnquirySrc, /DEBOUNCE_MS = 800/);
+            assert.match(partialEnquirySrc, /scheduleAttempt/);
+        });
+    }
+
+    it('full submission in progress blocks tryPartialCapture', () => {
+        assert.match(partialEnquirySrc, /__tacs_full_enquiry_in_flight/);
+    });
+});
+
+describe('partial capture after full submission (server guard)', () => {
+    const {
+        markRecentFullEnquiry,
+        shouldSkipPartialAfterRecentFull,
+        __clearForTests,
+    } = require('./recentFullEnquiryGuard');
+
+    afterEach(() => {
+        __clearForTests();
+    });
+
+    it('skips late partial when recent full enquiry with real names exists', () => {
+        markRecentFullEnquiry('+91', '9876543210');
+        assert.equal(
+            shouldSkipPartialAfterRecentFull('+91', '9876543210'),
+            true,
         );
     });
 });
