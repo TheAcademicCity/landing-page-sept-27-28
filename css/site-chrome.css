@@ -560,8 +560,7 @@ main.site-main {
   height: 1.5rem;
 }
 
-/* Conversion experiment (Dec 2026): hide floating/sticky chat widgets (WA + live chat bar).
-   Keeps inline contact/report WhatsApp and contact-section live-chat CTAs. Restore: remove. */
+/* Conversion experiment (Dec 2026): hide floating WhatsApp only — not live-chat bar buttons. */
 .side-action-bot.side-action-wa {
   display: none !important;
 }
@@ -570,9 +569,7 @@ main.site-main {
   display: none !important;
 }
 
-.mobile-action-bar a.wa.mobile-whatsapp-section,
-.mobile-action-bar button.tacs-chat-bar-btn,
-.mobile-action-bar button.zoho-chat-bar-btn {
+.mobile-action-bar a.wa.mobile-whatsapp-section {
   display: none !important;
 }
 
