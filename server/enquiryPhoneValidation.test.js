@@ -20,6 +20,26 @@ describe('validateLandingPagePhone', () => {
         assert.equal(r.phoneE164, '+919876543210');
     });
 
+    it('normalizes leading 0 and 91 for +91', () => {
+        assert.equal(
+            validateLandingPagePhone('09876543210', '+91').national,
+            '9876543210',
+        );
+        assert.equal(
+            validateLandingPagePhone('919876543210', '+91').national,
+            '9876543210',
+        );
+    });
+
+    it('rejects +91 numbers not starting with 6–9', () => {
+        const r = validateLandingPagePhone('5876543210', '+91');
+        assert.equal(r.ok, false);
+        assert.equal(
+            validateLandingPagePhone('1234567890', '+91').ok,
+            false,
+        );
+    });
+
     it('rejects alphabetic input', () => {
         const r = validateLandingPagePhone('98abc43210', '+91');
         assert.equal(r.ok, false);

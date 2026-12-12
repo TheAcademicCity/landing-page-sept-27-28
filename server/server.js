@@ -36,6 +36,7 @@ const {
     shouldSkipPartialAfterRecentFull,
     isFullEnquiryWithRealNames,
 } = require('./recentFullEnquiryGuard');
+const { validateLandingPagePhone } = require('./enquiryPhoneValidation');
 
 const PARTIAL_ENQUIRY_ZOHO_ENABLED =
     (process.env.PARTIAL_ENQUIRY_ZOHO_ENABLED || 'false').toLowerCase() ===
@@ -422,13 +423,23 @@ app.post('/api/enquiry', async (req, res) => {
         page_url,
     } = req.body;
 
+    const phoneResult = validateLandingPagePhone(mobile, country_code);
+    if (!phoneResult.ok) {
+        res.status(400).json({
+            success: false,
+            message: phoneResult.error,
+            crm_outcome: 'validation_error',
+            conversion_eligible: false,
+        });
+        return;
+    }
+
     const pageUrl = page_url || req.headers.referer || '';
     const utmFromUrl = parseUtmFromPageUrl(pageUrl);
     const formType =
         intent === 'brochure' ? 'Brochure Download' : 'General Inquiry';
-    const dialForCrm = normalizeCountryCode(country_code);
-    const phoneE164 = normalizeEnquiryPhone(mobile, dialForCrm);
-    const mobileForCrm = nationalMobileForCrm(phoneE164, dialForCrm);
+    const dialForCrm = phoneResult.dial;
+    const mobileForCrm = phoneResult.national;
 
     const leadBody = {
         studentFirstName: fname || '',

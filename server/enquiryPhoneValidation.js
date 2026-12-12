@@ -2,6 +2,17 @@
  * Shared landing-page phone validation (keep in sync with js/enquiry-modal.js).
  */
 
+const INDIAN_MOBILE_RE = /^[6-9]\d{9}$/;
+
+/** 10-digit national, or 91/0-prefixed variants → canonical 10 digits */
+function normalizeIndianNationalDigits(digits) {
+    const d = String(digits || '').replace(/\D/g, '');
+    if (d.length === 10) return d;
+    if (d.length === 12 && d.startsWith('91')) return d.slice(2);
+    if (d.length === 11 && d.startsWith('0')) return d.slice(1);
+    return d;
+}
+
 function normalizeCountryCode(countryCode) {
     const raw = (countryCode || '+91').trim().replace(/\s+/g, '');
     if (!raw) return '+91';
@@ -36,14 +47,23 @@ function nationalMobileForCrm(phoneE164, countryCode) {
 function validateLandingPagePhone(mobile, countryCode) {
     const dial = normalizeCountryCode(countryCode);
     const phoneE164 = normalizeEnquiryPhone(mobile, dial);
-    const national = nationalMobileForCrm(phoneE164, dial);
+    let national = nationalMobileForCrm(phoneE164, dial);
     if (!national) {
         return { ok: false, error: 'Please enter your mobile number.' };
     }
-    if (dial === '+91' && national.length !== 10) {
+    if (dial === '+91') {
+        national = normalizeIndianNationalDigits(national);
+        if (!national || !INDIAN_MOBILE_RE.test(national)) {
+            return {
+                ok: false,
+                error: 'Please enter a valid 10-digit Indian mobile number.',
+            };
+        }
         return {
-            ok: false,
-            error: 'Please enter a valid 10-digit Indian mobile number.',
+            ok: true,
+            dial,
+            national,
+            phoneE164: `${dial}${national}`,
         };
     }
     if (national.length < 6 || national.length > 14) {
@@ -53,6 +73,8 @@ function validateLandingPagePhone(mobile, countryCode) {
 }
 
 module.exports = {
+    INDIAN_MOBILE_RE,
+    normalizeIndianNationalDigits,
     normalizeCountryCode,
     normalizeEnquiryPhone,
     nationalMobileForCrm,

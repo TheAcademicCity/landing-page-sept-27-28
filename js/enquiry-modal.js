@@ -296,6 +296,27 @@
     return String(form.mobile.value || '').replace(/\D/g, '');
   }
 
+  var INDIAN_MOBILE_RE = /^[6-9]\d{9}$/;
+
+  function normalizeIndianNationalDigits(digits) {
+    var d = String(digits || '').replace(/\D/g, '');
+    if (d.length === 10) return d;
+    if (d.length === 12 && d.indexOf('91') === 0) return d.slice(2);
+    if (d.length === 11 && d.charAt(0) === '0') return d.slice(1);
+    return d;
+  }
+
+  function indiaMobileValidationError(form) {
+    var national = normalizeIndianNationalDigits(getNationalPhoneDigits(form));
+    if (!national) {
+      return 'Please enter your mobile number.';
+    }
+    if (!INDIAN_MOBILE_RE.test(national)) {
+      return 'Please enter a valid 10-digit Indian mobile number.';
+    }
+    return '';
+  }
+
   function sanitizeMobileInputEl(input) {
     if (!input) return;
     var digits = String(input.value || '').replace(/\D/g, '');
@@ -303,7 +324,11 @@
     if (form && form.elements.namedItem('country_code')) {
       var dial = getDialCode(form);
       if (dial === '+91' && digits.length > 10) {
-        digits = digits.slice(0, 10);
+        var normalized = normalizeIndianNationalDigits(digits);
+        digits =
+          normalized.length === 10 && INDIAN_MOBILE_RE.test(normalized)
+            ? normalized
+            : digits.slice(0, 10);
       } else if (digits.length > 14) {
         digits = digits.slice(0, 14);
       }
@@ -337,23 +362,20 @@
   function formatMobileForCrm(form) {
     var dial = getDialCode(form);
     var national = getNationalPhoneDigits(form);
-    if (dial === '+91' && national.length === 11 && national.charAt(0) === '0') {
-      national = national.slice(1);
-    }
-    if (dial === '+91' && national.length === 12 && national.indexOf('91') === 0) {
-      national = national.slice(2);
+    if (dial === '+91') {
+      national = normalizeIndianNationalDigits(national);
     }
     return dial + national;
   }
 
   function validateMobileOnly(form) {
+    var dial = getDialCode(form);
+    if (dial === '+91') {
+      return indiaMobileValidationError(form);
+    }
     var national = getNationalPhoneDigits(form);
     if (!national) {
       return 'Please enter your mobile number.';
-    }
-    var dial = getDialCode(form);
-    if (dial === '+91' && national.length !== 10) {
-      return 'Please enter a valid 10-digit Indian mobile number.';
     }
     if (national.length < 6 || national.length > 14) {
       return 'Please enter a valid mobile number.';
@@ -377,16 +399,18 @@
       return 'Please select a class.';
     }
 
-    var national = getNationalPhoneDigits(form);
-    if (!national) {
-      return 'Please enter your mobile number.';
-    }
     var dial = getDialCode(form);
-    if (dial === '+91' && national.length !== 10) {
-      return 'Please enter a valid 10-digit Indian mobile number.';
-    }
-    if (national.length < 6 || national.length > 14) {
-      return 'Please enter a valid mobile number.';
+    if (dial === '+91') {
+      var indiaErr = indiaMobileValidationError(form);
+      if (indiaErr) return indiaErr;
+    } else {
+      var national = getNationalPhoneDigits(form);
+      if (!national) {
+        return 'Please enter your mobile number.';
+      }
+      if (national.length < 6 || national.length > 14) {
+        return 'Please enter a valid mobile number.';
+      }
     }
     var email = form.email.value.trim();
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
