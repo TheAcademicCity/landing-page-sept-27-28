@@ -118,14 +118,62 @@ describe('classifyPartialZohoResponse', () => {
 });
 
 describe('validatePartialEnquiryBody invalid phone', () => {
-    it('rejects invalid number', () => {
-        const r = validatePartialEnquiryBody({
-            mobile: '123',
+    function partialBody(overrides) {
+        return {
+            mobile: '9876543210',
             country_code: '+91',
             consent_basis: PARTIAL_CONSENT_BASIS,
             disclosure_version: PARTIAL_DISCLOSURE_VERSION,
-        });
+            ...overrides,
+        };
+    }
+
+    it('rejects invalid number', () => {
+        const r = validatePartialEnquiryBody(partialBody({ mobile: '123' }));
         assert.equal(r.ok, false);
+    });
+
+    it('rejects direct API +91 partial with 9-digit national', () => {
+        const r = validatePartialEnquiryBody(
+            partialBody({ mobile: '987654321' }),
+        );
+        assert.equal(r.ok, false);
+    });
+
+    it('rejects direct API +91 partial with invalid first digit (0–5)', () => {
+        for (const mobile of [
+            '5123456789',
+            '+915123456789',
+            '1234567890',
+        ]) {
+            const r = validatePartialEnquiryBody(partialBody({ mobile }));
+            assert.equal(r.ok, false, `expected reject for ${mobile}`);
+        }
+    });
+
+    it('accepts direct API partial with E.164 +91 mobile', () => {
+        const r = validatePartialEnquiryBody(
+            partialBody({ mobile: '+919876543210' }),
+        );
+        assert.equal(r.ok, true);
+        assert.equal(r.phone.national, '9876543210');
+    });
+
+    it('accepts valid +91 for each leading digit 6–9 (partial endpoint contract)', () => {
+        for (const d of ['6', '7', '8', '9']) {
+            const national = `${d}876543210`;
+            const r = validatePartialEnquiryBody(
+                partialBody({ mobile: national }),
+            );
+            assert.equal(r.ok, true, national);
+        }
+    });
+
+    it('accepts non-Indian country within existing length rules', () => {
+        const r = validatePartialEnquiryBody(
+            partialBody({ mobile: '7123456789', country_code: '+44' }),
+        );
+        assert.equal(r.ok, true);
     });
 });
 
@@ -186,6 +234,13 @@ describe('partial-enquiry.js client gate', () => {
         );
         assert.match(partialEnquirySrc, /mobileFieldEngaged/);
         assert.match(partialEnquirySrc, /hasPhoneBeenSent/);
+    });
+
+    it('never POSTs partial enquiry before shared mobile validation', () => {
+        assert.match(
+            partialEnquirySrc,
+            /if \(window\.TacsEnquiryForm\.validateMobileOnly\(form\)\) return;[\s\S]{0,500}fetch\(PARTIAL_API/,
+        );
     });
 
     it('defers capture during full submission only via __tacs_full_enquiry_in_flight', () => {
@@ -279,6 +334,8 @@ describe('landing pages submit fineprint partial gate', () => {
     ];
     const fineprintRe =
         /enquiry-form-fineprint[^>]+data-partial-disclosure-version="20261208"/g;
+    const enquiryModalCacheRe =
+        /enquiry-modal\.js\?v=20261212inmobile/;
 
     for (const rel of landingHtmlPaths) {
         it(`${rel} has versioned fineprint on hero and popup forms`, () => {
@@ -287,6 +344,8 @@ describe('landing pages submit fineprint partial gate', () => {
             assert.ok(matches, 'expected versioned fineprint');
             assert.equal(matches.length, 2, 'hero + modal forms');
             assert.doesNotMatch(html, /enquiry-partial-disclosure/);
+            assert.match(html, enquiryModalCacheRe);
+            assert.match(html, /partial-enquiry\.js\?v=/);
         });
     }
 });

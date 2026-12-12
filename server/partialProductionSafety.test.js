@@ -137,4 +137,10 @@ describe('partial production safety — client coordination hooks', () => {
             /fname[\s\S]{0,120}return;\s*\n\s*if \(window\.TacsEnquiryForm\.validateMobileOnly/,
         );
     });
+
+    it('full and partial flows share indiaMobileValidationError via validateMobileOnly', () => {
+        assert.match(enquirySrc, /function indiaMobileValidationError/);
+        assert.match(enquirySrc, /INDIAN_MOBILE_RE = \/\^\[6-9\]\\d\{9\}\$\//);
+        assert.match(enquirySrc, /validateMobileOnly:\s*validateMobileOnly/);
+    });
 });
