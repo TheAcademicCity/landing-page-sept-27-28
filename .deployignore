@@ -1,0 +1,3 @@
+# Supplemental list for rsync-style deploys. Git pull ignores this file — use root deletion + server 404 + .gitignore (see productionDeployExclude.test.js).
+consent-popup-preview.html
+dev-only/

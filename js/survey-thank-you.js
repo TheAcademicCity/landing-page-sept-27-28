@@ -18,7 +18,6 @@
   if (!isSurveyEnquiryThankYou) return;
 
   var OK_KEY = 'tacs_survey_enquiry_ok';
-  var EC_PENDING_KEY = 'tacs_survey_ec_pending';
   var FIRED_KEY = 'tacs_survey_enquiry_success_fired';
   var OK_TTL_MS = 30 * 60 * 1000;
 
@@ -32,27 +31,6 @@
       return data;
     } catch (e) {
       return null;
-    }
-  }
-
-  function readEcPending() {
-    try {
-      var raw = sessionStorage.getItem(EC_PENDING_KEY);
-      if (!raw) return null;
-      var data = JSON.parse(raw);
-      if (!data || !data.at) return null;
-      if (Date.now() - data.at > OK_TTL_MS) return null;
-      return data;
-    } catch (e) {
-      return null;
-    }
-  }
-
-  function clearEcPending() {
-    try {
-      sessionStorage.removeItem(EC_PENDING_KEY);
-    } catch (e) {
-      /* ignore */
     }
   }
 
@@ -76,15 +54,7 @@
     if (sessionStorage.getItem(FIRED_KEY) === dedupeKey) return;
     sessionStorage.setItem(FIRED_KEY, dedupeKey);
 
-    var ecPending = readEcPending();
-    if (
-      ecPending &&
-      window.LandingAnalytics &&
-      window.LandingAnalytics.sendEnhancedConversion
-    ) {
-      window.LandingAnalytics.sendEnhancedConversion(ecPending.email, ecPending.phone);
-    }
-    clearEcPending();
+    /* Google Ads EC hashes: pushed synchronously from <head> via tacs-ads-ec.js bootstrap */
 
     window.dataLayer = window.dataLayer || [];
     window.dataLayer.push({

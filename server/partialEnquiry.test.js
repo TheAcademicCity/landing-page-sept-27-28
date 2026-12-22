@@ -335,7 +335,8 @@ describe('landing pages submit fineprint partial gate', () => {
     const fineprintRe =
         /enquiry-form-fineprint[^>]+data-partial-disclosure-version="20261208"/g;
     const enquiryModalCacheRe =
-        /enquiry-modal\.js\?v=20261212inmobile/;
+        /enquiry-modal\.js\?v=20261222adsec5/;
+    const tacsAdsEcRe = /tacs-ads-ec\.js\?v=20261222adsec5/;
 
     for (const rel of landingHtmlPaths) {
         it(`${rel} has versioned fineprint on hero and popup forms`, () => {
@@ -345,6 +346,7 @@ describe('landing pages submit fineprint partial gate', () => {
             assert.equal(matches.length, 2, 'hero + modal forms');
             assert.doesNotMatch(html, /enquiry-partial-disclosure/);
             assert.match(html, enquiryModalCacheRe);
+            assert.match(html, tacsAdsEcRe);
             assert.match(html, /partial-enquiry\.js\?v=/);
         });
     }

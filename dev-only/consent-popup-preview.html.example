@@ -1,0 +1,6 @@
+<!--
+  LOCAL QA ONLY — do not deploy.
+  1. Copy to dev-only/consent-popup-preview.html (gitignored).
+  2. Serve via local static server only; production Node returns 404 for /dev-only/*.
+  See dev-only/README.md
+-->

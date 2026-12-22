@@ -1,5 +1,12 @@
 /**
  * Google Tag Manager dataLayer events (mirrors school-story-makers enhancedConversions.js).
+ *
+ * Google Ads Enhanced Conversions (hashed): see js/tacs-ads-ec.js — thank-you dataLayer only.
+ *
+ * RAW PII in this file (unchanged for GA4 / legacy GTM dependencies):
+ * - form_submission: email, phone (digits), student_name, parent_name
+ * GTM tags keyed on form_submission or enhanced_conversion legacy events must be
+ * migrated to tacs_ads_ec_ready + tacs_ads_ec.* on thank-you (TACS-ADS-EC-GTM.md).
  */
 (function (global) {
   function pushDataLayer(payload) {
@@ -7,20 +14,9 @@
     global.dataLayer.push(payload);
   }
 
-  function sendEnhancedConversion(email, phone) {
-    try {
-      var formattedPhone = phone ? String(phone).replace(/\D/g, '') : '';
-
-      pushDataLayer({
-        event: 'enhanced_conversion',
-        enhanced_conversions_data: {
-          email: email || '',
-          phone_number: formattedPhone,
-        },
-      });
-    } catch (error) {
-      console.error('Enhanced conversion error:', error);
-    }
+  /** Google Ads EC: hashed identifiers on thank-you via js/tacs-ads-ec.js (no raw push here). */
+  function sendEnhancedConversion() {
+    /* intentionally empty — preserves LandingAnalytics API for callers */
   }
 
   function sendFormSubmission(formData) {
@@ -30,8 +26,6 @@
       var lastName = formData.studentLastName || formData.lastName || '';
       var phone = formData.phone || formData.phoneValue || '';
       var email = formData.email || '';
-
-      sendEnhancedConversion(email, phone);
 
       pushDataLayer({
         event: 'form_submission',

@@ -135,6 +135,15 @@
   transform: none;
 }
 
+.thank-you-page__legal-link {
+  margin-left: 0.5rem;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  opacity: 0.85;
+  font-size: inherit;
+}
+
 .thank-you-page__footer {
   padding: 20px 16px 28px;
   text-align: center;

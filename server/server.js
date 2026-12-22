@@ -37,6 +37,8 @@ const {
     isFullEnquiryWithRealNames,
 } = require('./recentFullEnquiryGuard');
 const { validateLandingPagePhone } = require('./enquiryPhoneValidation');
+const { getTrustedVisitorCountry } = require('./visitorCountry');
+const { isBlockedStaticPath } = require('./staticPathBlock');
 
 const PARTIAL_ENQUIRY_ZOHO_ENABLED =
     (process.env.PARTIAL_ENQUIRY_ZOHO_ENABLED || 'false').toLowerCase() ===
@@ -191,6 +193,17 @@ function scheduleOpenAiLeadCreatedCapi(req, capiParams) {
 
 app.get('/test', (req, res) => {
     res.json({ status: 'success', message: 'Server is running!' });
+});
+
+/** Trusted CDN/geo header only — no IP database lookup; null if header absent. */
+app.get('/api/visitor-country', (req, res) => {
+    const result = getTrustedVisitorCountry(req);
+    res.status(200).json({
+        country: result.country,
+        source: result.source,
+        trusted_signal: result.trusted_signal,
+        proxy_trusted: result.proxy_trusted,
+    });
 });
 
 app.post('/addleads', async (req, res) => {
@@ -527,6 +540,14 @@ app.post('/api/enquiry', async (req, res) => {
     } catch (error) {
         handleZohoError(error, res, 'enquiry');
     }
+});
+
+app.use((req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+    if (isBlockedStaticPath(req.path)) {
+        return res.status(404).type('text/plain').send('Not found');
+    }
+    next();
 });
 
 const landingPaths = collectLandingPaths();

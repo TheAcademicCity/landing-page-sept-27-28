@@ -799,6 +799,19 @@ main.site-main {
   font-size: 0.62rem;
   color: #999;
   text-align: center;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem 0.75rem;
+}
+
+.foot-privacy-link {
+  font-size: inherit;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  opacity: 0.85;
 }
 
 @media (min-width: 768px) {
