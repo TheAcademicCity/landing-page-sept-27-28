@@ -9,13 +9,13 @@
         root.TacsEarlyBirdCountdownLogic = lib;
     }
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
-    /** Offer valid through 26 Dec 2026 23:59:59 IST (exclusive end). */
-    var CHRISTMAS_EXPIRY_MS = Date.parse('2026-12-27T00:00:00+05:30');
+    /** Offer valid through 25 Dec 2026 23:59:59 IST (exclusive end). */
+    var CHRISTMAS_EXPIRY_MS = Date.parse('2026-12-26T00:00:00+05:30');
 
     var CHRISTMAS_DATES = {
-        long: '26 December 2026',
-        short: '26 Dec 2026',
-        ribbon: '26 DEC',
+        long: '25 December 2026',
+        short: '25 Dec 2026',
+        ribbon: '25 DEC',
     };
 
     function pad2(n) {

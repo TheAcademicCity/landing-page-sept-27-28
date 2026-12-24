@@ -9,31 +9,31 @@ const {
 
 const SCHOLARSHIP_SLUG = 'best-boarding-school-sship';
 
-describe('computeOfferCountdown — fixed 26 Dec 2026 (IST)', () => {
+describe('computeOfferCountdown — fixed 25 Dec 2026 (IST)', () => {
     const dec8 = Date.parse('2026-12-08T12:00:00+05:30');
-    const dec26Late = Date.parse('2026-12-26T23:30:00+05:30');
+    const dec25Late = Date.parse('2026-12-25T23:30:00+05:30');
     const atExpiry = CHRISTMAS_EXPIRY_MS;
     const afterExpiry = CHRISTMAS_EXPIRY_MS + 1000;
 
-    it('before 26 Dec: ~18 days on 8 Dec IST', () => {
+    it('before 25 Dec: ~17 days on 8 Dec IST', () => {
         const r = computeOfferCountdown(dec8);
         assert.equal(r.expired, false);
-        assert.equal(r.dates.long, '26 December 2026');
-        assert.equal(r.dates.short, '26 Dec 2026');
-        assert.equal(r.dates.ribbon, '26 DEC');
+        assert.equal(r.dates.long, '25 December 2026');
+        assert.equal(r.dates.short, '25 Dec 2026');
+        assert.equal(r.dates.ribbon, '25 DEC');
         const days = Math.floor(r.msRemaining / 86400000);
-        assert.ok(days >= 17 && days <= 19, 'expected ~18 days, got ' + days);
+        assert.ok(days >= 16 && days <= 17, 'expected ~17 days, got ' + days);
         assert.match(r.countdownText, /Only \d+ days left/);
     });
 
-    it('during 26 Dec 2026 still active', () => {
-        const r = computeOfferCountdown(dec26Late);
+    it('during 25 Dec 2026 still active', () => {
+        const r = computeOfferCountdown(dec25Late);
         assert.equal(r.expired, false);
         assert.ok(r.msRemaining > 0 && r.msRemaining < 3600000);
         assert.match(r.countdownText, /Last day ·/);
     });
 
-    it('expires exactly at 2026-12-27T00:00:00+05:30', () => {
+    it('expires exactly at 2026-12-26T00:00:00+05:30', () => {
         const rAt = computeOfferCountdown(atExpiry);
         assert.equal(rAt.expired, true);
         assert.equal(rAt.msRemaining, 0);
@@ -81,7 +81,7 @@ describe('computeOfferCountdown — scholarship LP only loads scripts', () => {
     it('slug option ignored; single global Christmas expiry', () => {
         const before = Date.parse('2026-12-20T12:00:00+05:30');
         const r = computeOfferCountdown(before);
-        assert.equal(r.dates.ribbon, '26 DEC');
+        assert.equal(r.dates.ribbon, '25 DEC');
         assert.notEqual(r.dates.long, '10 December 2026');
         assert.notEqual(r.dates.long, '31 December 2026');
         void SCHOLARSHIP_SLUG;
