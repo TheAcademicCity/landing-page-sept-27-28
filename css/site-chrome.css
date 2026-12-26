@@ -560,25 +560,6 @@ main.site-main {
   height: 1.5rem;
 }
 
-/* Conversion experiment (Dec 2026): hide floating WhatsApp only — not live-chat bar buttons. */
-.side-action-bot.side-action-wa {
-  display: none !important;
-}
-
-.side-action-stack .side-action-divider:has(+ .side-action-wa) {
-  display: none !important;
-}
-
-.mobile-action-bar a.wa.mobile-whatsapp-section {
-  display: none !important;
-}
-
-.mobile-action-bar:has(.call):has(.chat-btn) .call,
-.mobile-action-bar:has(.call):has(.chat-btn) .chat-btn {
-  flex: 1 1 0;
-  min-width: 0;
-}
-
 .side-action-wa img {
   width: 1.75rem;
   height: 1.75rem;

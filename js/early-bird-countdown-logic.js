@@ -1,5 +1,5 @@
 /**
- * Christmas offer countdown logic (fixed end: 26 Dec 2026 00:00 IST). Browser + Node tests.
+ * New Year enrolment offer countdown (fixed end: 2 Jan 2027 00:00 IST). Browser + Node tests.
  */
 (function (root, factory) {
     var lib = factory();
@@ -9,13 +9,13 @@
         root.TacsEarlyBirdCountdownLogic = lib;
     }
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
-    /** Offer valid through 25 Dec 2026 23:59:59 IST (exclusive end). */
-    var CHRISTMAS_EXPIRY_MS = Date.parse('2026-12-26T00:00:00+05:30');
+    /** Offer valid through 1 Jan 2027 23:59:59 IST (exclusive end). */
+    var CHRISTMAS_EXPIRY_MS = Date.parse('2027-01-02T00:00:00+05:30');
 
     var CHRISTMAS_DATES = {
-        long: '25 December 2026',
-        short: '25 Dec 2026',
-        ribbon: '25 DEC',
+        long: '1 January 2027',
+        short: '1 Jan 2027',
+        ribbon: '1 JAN',
     };
 
     function pad2(n) {

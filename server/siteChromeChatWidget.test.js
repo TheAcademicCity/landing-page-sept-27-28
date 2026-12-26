@@ -3,15 +3,21 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-describe('site-chrome.css — WhatsApp hide must not remove chatbot bar', () => {
+describe('site-chrome.css — side WhatsApp and mobile bar', () => {
     const css = fs.readFileSync(
         path.join(__dirname, '../css/site-chrome.css'),
         'utf8',
     );
 
-    it('hides desktop side-action WhatsApp and mobile WhatsApp sticky link', () => {
-        assert.match(css, /\.side-action-bot\.side-action-wa/);
-        assert.match(css, /\.mobile-action-bar a\.wa\.mobile-whatsapp-section/);
+    it('does not hide desktop side-action WhatsApp or mobile WhatsApp sticky link', () => {
+        assert.doesNotMatch(
+            css,
+            /\.side-action-bot\.side-action-wa[\s\S]{0,120}display:\s*none/,
+        );
+        assert.doesNotMatch(
+            css,
+            /\.mobile-action-bar a\.wa\.mobile-whatsapp-section[\s\S]{0,120}display:\s*none/,
+        );
     });
 
     it('does not hide tacs-chat-bar-btn or zoho-chat-bar-btn', () => {
