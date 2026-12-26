@@ -6,7 +6,7 @@ Production uses **two primary landing-page experiences** (independently editable
 
 | Experience | Public URL | Edit this file | Channel |
 |------------|------------|----------------|---------|
-| **WhatsApp / Gallabox** | `/best-boarding-school-india/` | **`index.html`** (repo root) | WhatsApp CTAs, `whatsapp-link.js`, prefill `Admission details please!` |
+| **WhatsApp / Gallabox** | `/best-boarding-school-india/` | **`index.html`** (repo root) | WhatsApp CTAs, `whatsapp-link.js`, prefill `Fees & Scholarship details please!` |
 | **WhatsApp / Early Bird scholarship** | `/best-boarding-school-sship/` | **`best-boarding-school-sship/index.html`** | Same WhatsApp flow + Early Bird UI (`css/early-bird.css`, `js/early-bird-countdown.js`) |
 | **TACS chatbot** | `/best-boarding-school-india-v1/` | **`best-boarding-school-india-v1/index.html`** | Chat CTAs, TACS widget (`tacs-chatbot-widget.js`), `tacs-chatbot-v1.css` |
 

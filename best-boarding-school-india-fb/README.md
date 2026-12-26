@@ -1,6 +1,6 @@
 # Landing variant: `best-boarding-school-india-fb` (FB)
 
-Replica of the **primary** landing (`/best-boarding-school-india/`) at a **different URL slug** — same **WhatsApp** CTAs (side stack, contact, mobile bar). WhatsApp prefill: **Admission details please!!** (`data-whatsapp-prefill` on `<html>`). Shared assets live at the repo root.
+Replica of the **primary** landing (`/best-boarding-school-india/`) at a **different URL slug** — same **WhatsApp** CTAs (side stack, contact, mobile bar). WhatsApp prefill: **Fees & Scholarship details please!** (`data-whatsapp-prefill` on `<html>`). Shared assets live at the repo root.
 
 ## Live URL (example)
 

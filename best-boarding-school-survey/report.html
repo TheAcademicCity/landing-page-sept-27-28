@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-whatsapp-prefill="I want to know more about admissions at The Academic City School!">
+<html lang="en" data-whatsapp-prefill="Fees &amp; Scholarship details please!">
 <head>
 <script>
   window.dataLayer = window.dataLayer || [];
@@ -697,7 +697,7 @@ body.report-page .enquiry-field-grid.two-col{grid-template-columns:1fr}
         <svg aria-hidden="true"><use href="#ic-phone"/></svg>
         Connect with us
       </a>
-      <a class="contact-section__cta contact-section__cta--outline mobile-whatsapp-section" href="https://wa.me/919364898405?text=I%20want%20to%20know%20more%20about%20admissions%20at%20The%20Academic%20City%20School%21" target="_blank" rel="noopener noreferrer">
+      <a class="contact-section__cta contact-section__cta--outline mobile-whatsapp-section" href="https://wa.me/919364898405?text=Fees%20%26%20Scholarship%20details%20please!" target="_blank" rel="noopener noreferrer">
         <svg aria-hidden="true"><use href="#ic-wa"/></svg>
         WhatsApp
       </a>
@@ -734,7 +734,7 @@ body.report-page .enquiry-field-grid.two-col{grid-template-columns:1fr}
             <svg aria-hidden="true"><use href="#ic-phone"/></svg>
             Connect with us
           </a>
-          <a class="contact-section__cta contact-section__cta--outline whatsapp-button" href="https://wa.me/919364898405?text=I%20want%20to%20know%20more%20about%20admissions%20at%20The%20Academic%20City%20School%21" target="_blank" rel="noopener noreferrer">
+          <a class="contact-section__cta contact-section__cta--outline whatsapp-button" href="https://wa.me/919364898405?text=Fees%20%26%20Scholarship%20details%20please!" target="_blank" rel="noopener noreferrer">
             <svg aria-hidden="true"><use href="#ic-wa"/></svg>
             WhatsApp
           </a>
@@ -870,6 +870,7 @@ body.report-page .enquiry-field-grid.two-col{grid-template-columns:1fr}
 </footer>
 
 <script>
+const WA_PREFILL = "Fees & Scholarship details please!";
 const CONFIG = {
   WHATSAPP: "919364898405",
   PHONE_DISPLAY: "080-47092273",
@@ -917,7 +918,7 @@ function enquiryCtaBtnHtml(label, style) {
 }
 function whatsAppCtaHtml(label, msg, style) {
   const btnStyle = style === "line" ? "secondary" : style;
-  return `<a class="btn btn-${btnStyle} survey-wa-cta" href="${wa(msg)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`;
+  return `<a class="btn btn-${btnStyle} survey-wa-cta" href="${wa(WA_PREFILL)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`;
 }
 function pushWhatsappOutbound(linkUrl, placement) {
   window.dataLayer = window.dataLayer || [];
@@ -1066,7 +1067,7 @@ $("incl").innerHTML = CONFIG.INCLUDES.map(i => `<li>${TICK}<span>${esc(i)}</span
 $("feeRows").innerHTML = Object.entries(CONFIG.FEES).map(([g, v]) => `<tr class="${g === R.g ? "you" : ""}"><td>${gradeLbl(g)}</td><td>${lakh(v)}</td></tr>`).join("");
 
 // WhatsApp links
-const REPORT_WA_URL = "https://wa.me/919364898405?text=I%20want%20to%20know%20more%20about%20admissions%20at%20The%20Academic%20City%20School%21";
+const REPORT_WA_URL = wa(WA_PREFILL);
 (function bindSurveyWaCtas() {
   const top = $("waTop");
   if (top) {
@@ -1080,7 +1081,7 @@ const REPORT_WA_URL = "https://wa.me/919364898405?text=I%20want%20to%20know%20mo
 })();
 }
 </script>
-<script src="../js/whatsapp-link.js?v=20261128surveywa"></script>
+<script src="../js/whatsapp-link.js?v=20261226feeswa"></script>
 <script src="../js/google-ads-call-conversion.js?v=20261103oaicall2"></script>
 <script src="../js/call-link.js?v=20261001gadscall"></script>
 <script src="../js/site-chrome.js?v=20260924aboutm"></script>

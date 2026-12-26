@@ -5,8 +5,8 @@
   /** GTM Custom Event trigger name — must match exactly. */
   var GTM_EVENT_WHATSAPP_OUTBOUND = 'Whatsapp Outbound';
   var PHONE_E164 = '+919364898405';
-  var PREFILL_GOOGLE = 'Admission details please!';
-  var PREFILL_META = 'Admission details please!!';
+  var PREFILL_GOOGLE = 'Fees & Scholarship details please!';
+  var PREFILL_META = 'Fees & Scholarship details please!';
 
   var META_UTM_SOURCES = {
     facebook: true,
